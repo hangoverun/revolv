@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-08-02 (23차) | 갱신 주체: PM (성장 진단 — 유입 3주째 0 확인, 웹게임 포털 입점을 최우선 전략으로 채택·제출 패키지 완성)
+> 최종 갱신: 2026-08-02 (24차) | 갱신 주체: PM (CrazyGames 제출 완료 — AWAITING REVIEW, 프리뷰 영상 2종 추가 제작)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -89,7 +89,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | ID | 작업 | 담당 | 다음 행동 |
 |---|---|---|---|
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
-| T-40 | CrazyGames·Newgrounds 제출 | Wan | ▶ `portal/PORTAL_SUBMISSION.md` 5번 절차대로 개발자 계정 생성 → revolv-portal.zip + 커버 3종 업로드 → 심사 대기 |
+| T-40 | CrazyGames 제출 | Wan | ✅ 8/2 제출 완료(AWAITING REVIEW, Category: Arcade) — 심사 결과 대기. 병행 권장: Newgrounds 제출(`PORTAL_SUBMISSION.md` 5-2, 심사 없이 즉시 공개) |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
 
@@ -117,6 +117,10 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 > **커버 3종**은 Revolv.png 키아트(타이틀 외 문구 없음 — CrazyGames는 커버에 "Play now" 등 부가 문구를 금지)에서 `portal/make_covers.py`로 생성.
 > **보류**: Poki는 외부 네트워크 요청이 기본 차단이라 Supabase 리더보드가 막히고 16:9 강제 요구도 있어 현재 구조로는 부적합 → 후순위. GamePix·GameDistribution은 CrazyGames 결과 확인 후 판단.
 > **후속 후보**: Google Fonts 외부 의존(Megrim/Orbitron/Gothic A1) 제거 — 폰트 로드 실패 시 폴백으로 렌더되며, Poki 대응 시에는 필수 작업.
+
+> **T-40 상세(8/2)**: CrazyGames Details 단계에서 Category/Tags는 자유 입력이 아니라 정해진 목록 중에서만 고를 수 있는 컨트롤드 보캐뷸러리임을 실제 폼에서 확인 — 애초 `PORTAL_SUBMISSION.md`에 초안으로 적어둔 "arcade/one-button/hyper-casual/space" 등은 선택 자체가 불가능한 항목들이었음. 실제 제공 목록을 확인해 Category: **Arcade**, Tags: **Avoid · Skill · 1 Player · Obstacle · Survival** 로 최종 선택(핵심 동작=스파이크 회피, 반사신경 기반, 싱글플레이, 생존형 엔드리스 루프를 가장 정확히 반영).
+> Details 단계에서 **Preview videos(가로/세로, 필수)** 요구사항을 새로 발견 — 포털 패키지 준비 시 누락되어 있었음. `docs.crazygames.com/requirements/game-covers` 확인 후 스펙(가로 1920x1080·세로 1080x1620, 15~20초, 무음, 정적 커버로 오프닝, 최대 50MB) 맞춰 제작. 무작위 클릭 대신 게임 내부 상태(`P.angle`/`P.dir`/`items`)를 Playwright로 직접 읽어 스파이크 충돌 직전에만 반전시키는 방식으로 녹화 — 덕분에 실제 콤보·스코어가 쌓이는 플레이 화면 확보(최종 콤보 x3~x7). `portal/preview/`, `portal/record_preview2.js` 참조.
+> 브라우저 탭이 중간에 닫히는 사고가 있었으나 CrazyGames 드래프트는 서버에 저장되어 있어 유실 없이 이어서 제출 완료. 제출일 8/2, 상태 AWAITING REVIEW.
 
 ## 📋 예정
 | ID | 작업 | 시점 |
