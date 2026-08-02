@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-08-02 (24차) | 갱신 주체: PM (CrazyGames 제출 완료 — AWAITING REVIEW, 프리뷰 영상 2종 추가 제작)
+> 최종 갱신: 2026-08-02 (25차) | 갱신 주체: PM (Newgrounds 즉시 공개 완료 — T-40 웹게임 포털 입점 양쪽 다 제출 완료)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -84,12 +84,12 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | — | Devlog #3 발행 (글로벌 리더보드 오픈) | 영문 작성(기존 devlog 관례), "itch.io+Netlify 리더보드 공유" 각도로 PM 초안 작성 → Wan 발행. [링크](https://playrevolv.itch.io/revolv/devlog/1587171/youre-now-competing-with-the-whole-world-) |
 | T-37 | Supabase 프로젝트 일시정지 장애 복구 | 7/31 자동 pause(무료플랜 비활성 정책) → 리더보드 조회 전면 불가 → 8/2 Wan님이 대시보드에서 resume, 정상화 확인. 상세는 하단 T-37 상세 참조 |
 | T-39 | 웹게임 포털 입점 패키지 제작 | 포털 규정 대응 빌드(42KB)+커버 3종(1920x1080/800x1200/800x800)+영문 스토어 문구+제출 가이드 완성. Playwright 자동검증 13/15 통과(잔여 2건은 검증 샌드박스의 외부도메인 차단이 원인). `portal/` 폴더 및 **PORTAL_SUBMISSION.md** 참조. 계정 생성·업로드는 Wan님 진행 대기 |
+| T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출, **AWAITING REVIEW**(Category: Arcade, Tags: Avoid/Skill/1 Player/Obstacle/Survival) — 심사 결과 대기중. Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
 
 ## 🔶 진행중
 | ID | 작업 | 담당 | 다음 행동 |
 |---|---|---|---|
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
-| T-40 | CrazyGames 제출 | Wan | ✅ 8/2 제출 완료(AWAITING REVIEW, Category: Arcade) — 심사 결과 대기. 병행 권장: Newgrounds 제출(`PORTAL_SUBMISSION.md` 5-2, 심사 없이 즉시 공개) |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
 
@@ -121,6 +121,9 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 > **T-40 상세(8/2)**: CrazyGames Details 단계에서 Category/Tags는 자유 입력이 아니라 정해진 목록 중에서만 고를 수 있는 컨트롤드 보캐뷸러리임을 실제 폼에서 확인 — 애초 `PORTAL_SUBMISSION.md`에 초안으로 적어둔 "arcade/one-button/hyper-casual/space" 등은 선택 자체가 불가능한 항목들이었음. 실제 제공 목록을 확인해 Category: **Arcade**, Tags: **Avoid · Skill · 1 Player · Obstacle · Survival** 로 최종 선택(핵심 동작=스파이크 회피, 반사신경 기반, 싱글플레이, 생존형 엔드리스 루프를 가장 정확히 반영).
 > Details 단계에서 **Preview videos(가로/세로, 필수)** 요구사항을 새로 발견 — 포털 패키지 준비 시 누락되어 있었음. `docs.crazygames.com/requirements/game-covers` 확인 후 스펙(가로 1920x1080·세로 1080x1620, 15~20초, 무음, 정적 커버로 오프닝, 최대 50MB) 맞춰 제작. 무작위 클릭 대신 게임 내부 상태(`P.angle`/`P.dir`/`items`)를 Playwright로 직접 읽어 스파이크 충돌 직전에만 반전시키는 방식으로 녹화 — 덕분에 실제 콤보·스코어가 쌓이는 플레이 화면 확보(최종 콤보 x3~x7). `portal/preview/`, `portal/record_preview2.js` 참조.
 > 브라우저 탭이 중간에 닫히는 사고가 있었으나 CrazyGames 드래프트는 서버에 저장되어 있어 유실 없이 이어서 제출 완료. 제출일 8/2, 상태 AWAITING REVIEW.
+
+> **T-40 완료 상세(8/2)**: CrazyGames는 Details 단계까지 Wan님이 직접 마무리해 제출 완료(브라우저 탭이 중간에 닫혔지만 드래프트는 서버 저장되어 유실 없음) — 현재 AWAITING REVIEW, 결과는 이메일 통보 예정. 병행해서 Newgrounds도 같은 날 제출: 프로젝트 옵션 중 Touchscreen friendly만 체크(Gamepad/iFrame scrolling/SharedArrayBuffer는 해당 없어 미체크), Allow Embedding 체크(노출 극대화 목적), Login 요구·전체화면 버튼 숨김·Award 옵트아웃·projectVars는 전부 미체크(진입장벽·노출기회 축소 방지), Publish on 날짜는 비워 즉시 공개로 발행 → **https://www.newgrounds.com/portal/view/1045030** 로 공개 완료.
+> 이제 웹게임 포털 2곳(CrazyGames 심사중 + Newgrounds 공개) 모두 제출 완료 상태. **다음 관찰 포인트**: Newgrounds 유입이 GA4/리더보드 신규 등록에 잡히는지 며칠 지켜볼 것 — 3주째 0이던 신규 유입 회복 여부의 첫 신호가 될 수 있음.
 
 ## 📋 예정
 | ID | 작업 | 시점 |
