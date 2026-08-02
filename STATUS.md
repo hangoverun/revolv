@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-08-02 (25차) | 갱신 주체: PM (Newgrounds 즉시 공개 완료 — T-40 웹게임 포털 입점 양쪽 다 제출 완료)
+> 최종 갱신: 2026-08-02 (26차) | 갱신 주체: PM (T-38 Supabase 재pause 방지 GitHub Actions 워크플로 추가)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -83,6 +83,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-36 | 개인정보처리방침 개정 (리더보드 반영) | privacy.html 한/영 9개 섹션으로 재작성(동종업계 벤치마킹 반영해 슬림화), 닉네임 입력화면 공개 경고 추가. 7/11 Netlify+itch.io 배포 완료 |
 | — | Devlog #3 발행 (글로벌 리더보드 오픈) | 영문 작성(기존 devlog 관례), "itch.io+Netlify 리더보드 공유" 각도로 PM 초안 작성 → Wan 발행. [링크](https://playrevolv.itch.io/revolv/devlog/1587171/youre-now-competing-with-the-whole-world-) |
 | T-37 | Supabase 프로젝트 일시정지 장애 복구 | 7/31 자동 pause(무료플랜 비활성 정책) → 리더보드 조회 전면 불가 → 8/2 Wan님이 대시보드에서 resume, 정상화 확인. 상세는 하단 T-37 상세 참조 |
+| T-38 | Supabase 재pause 방지 자동 핑 | `.github/workflows/supabase-keepalive.yml` 추가 — 매일 UTC 03:00(KST 정오) `GET /rest/v1/scores?select=score&limit=1` 호출로 7일 무활동 pause 카운트다운 리셋. index.html에 이미 하드코딩된 공개용(publishable) anon key 재사용 (RLS 읽기전용이라 노출 안전). 실패 시 워크플로 자체가 실패 처리되어 Actions 탭/이메일로 확인 가능 |
 | T-39 | 웹게임 포털 입점 패키지 제작 | 포털 규정 대응 빌드(42KB)+커버 3종(1920x1080/800x1200/800x800)+영문 스토어 문구+제출 가이드 완성. Playwright 자동검증 13/15 통과(잔여 2건은 검증 샌드박스의 외부도메인 차단이 원인). `portal/` 폴더 및 **PORTAL_SUBMISSION.md** 참조. 계정 생성·업로드는 Wan님 진행 대기 |
 | T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출, **AWAITING REVIEW**(Category: Arcade, Tags: Avoid/Skill/1 Player/Obstacle/Survival) — 심사 결과 대기중. Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
 
@@ -130,7 +131,6 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 |---|---|---|
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
-| T-38 | Supabase 재pause 방지용 주기적 핑 설정 | T-37 재발 방지, 착수 시점 미정 |
 
 ## 🚫 종결/보류
 | ID | 작업 | 사유 |
