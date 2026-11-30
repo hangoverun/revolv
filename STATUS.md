@@ -86,6 +86,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-38 | Supabase 재pause 방지 자동 핑 | `.github/workflows/supabase-keepalive.yml` 추가 — 매일 UTC 03:00(KST 정오) `GET /rest/v1/scores?select=score&limit=1` 호출로 7일 무활동 pause 카운트다운 리셋. index.html에 이미 하드코딩된 공개용(publishable) anon key 재사용 (RLS 읽기전용이라 노출 안전). 실패 시 워크플로 자체가 실패 처리되어 Actions 탭/이메일로 확인 가능 |
 | T-39 | 웹게임 포털 입점 패키지 제작 | 포털 규정 대응 빌드(42KB)+커버 3종(1920x1080/800x1200/800x800)+영문 스토어 문구+제출 가이드 완성. Playwright 자동검증 13/15 통과(잔여 2건은 검증 샌드박스의 외부도메인 차단이 원인). `portal/` 폴더 및 **PORTAL_SUBMISSION.md** 참조. 계정 생성·업로드는 Wan님 진행 대기 |
 | T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출, **AWAITING REVIEW**(Category: Arcade, Tags: Avoid/Skill/1 Player/Obstacle/Survival) — 심사 결과 대기중. Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
+| T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | 10/2 이후 워크플로 정지(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화) → Supabase 재pause(10/9경~, 약 7주 리더보드 불통). 11/30 Wan님 restore + 워크플로 Enable. `repo-keepalive` job(45일 무커밋 시 `[skip ci]` 하트비트 커밋) 추가, ping 실패 원인 로깅 보강. PR #1 머지 후 main에서 수동 실행 성공(run #65) 확인 |
 
 ## 🔶 진행중
 | ID | 작업 | 담당 | 다음 행동 |
@@ -93,7 +94,6 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
-| T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | PM/Wan | 10/2 이후 워크플로 정지 확인(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화, 마지막 커밋 8/2). `repo-keepalive` job 추가 — 45일 무커밋 시 `.github/keepalive.txt` 하트비트 커밋(`[skip ci]`로 Netlify 재배포 없음). **11/30 진행**: 워크플로 Enable 후 수동 실행 → curl exit 6(DNS 조회 실패)로 실패, Supabase가 pause 상태임을 확인(10/9경부터로 추정, 약 7주간 리더보드 불통) → Wan님이 대시보드에서 restore → 재실행 성공(run #64). **남은 행동**: PR #1 main 머지 |
 | T-42 | 아이패드 작업 체계 전환 | PM | PROJECT_NOTE.md에 '작업 환경' 섹션 신설(클라우드 세션 작업 → PR → 아이패드 머지 → 자동 배포, itch 아이패드 업로드 절차), 로컬 PC 경로 의존 문구 제거, 낡은 Phase 3/다음할일 섹션 정리. NEW_CHAT_STARTER_PROMPT.txt를 저장소 직접 읽기 방식으로 재작성. 저장소의 `revolv-itch.zip`이 7/11 리더보드 이전 빌드로 남아 있어 현재 index.html로 재생성. **남은 행동**: PR #1 머지 / itch 실제 게시본에 RANK 버튼 있는지 확인 |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
