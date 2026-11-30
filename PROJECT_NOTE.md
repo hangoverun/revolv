@@ -1,6 +1,6 @@
 # REVOLV — PROJECT_NOTE.md
-> 새 대화창 인수인계용 요약. 최종 갱신: 2026-07-11
-> 이 문서 + revolv.html(최신본)을 새 대화 첫 메시지에 첨부하면 맥락이 재구성됩니다.
+> 새 대화창 인수인계용 요약. 최종 갱신: 2026-11-30
+> 작업 상태의 최신 기준은 항상 **STATUS.md**. 이 문서는 프로젝트 배경·작업 방식 요약.
 
 ---
 
@@ -21,7 +21,32 @@
 | GitHub Pages | hangoverun.github.io/revolv | 보조 |
 | itch.io | https://playrevolv.itch.io/revolv | 게임 플랫폼 입점, devlog 3건 게시 |
 
-**로컬 개발 환경**: Windows PC, `C:\SWS\revolv`, git으로 GitHub 저장소(`hangoverun/revolv`) 관리 → push 시 Netlify 자동 재배포. itch.io는 zip 수동 업로드(index.html 리네임 필요).
+포털: CrazyGames(심사 제출 8/2) · Newgrounds(https://www.newgrounds.com/portal/view/1045030, 8/2 공개). 상세는 STATUS.md T-39/T-40.
+
+## 작업 환경 (2026-11-30부터 아이패드 중심)
+
+Wan님은 **아이패드로 작업**한다. 로컬 PC(`C:\SWS\revolv`, Windows)는 더 이상 기본 환경이 아니다.
+
+| 누가 | 어디서 | 하는 일 |
+|---|---|---|
+| Claude | Claude Code 클라우드 세션 (저장소 `hangoverun/revolv` 연결됨) | 코드 수정·문법 검증·Playwright 테스트·이미지/영상 제작·커밋·push·PR 생성·Actions 로그 확인 |
+| Wan님 | 아이패드 (GitHub 앱 / Safari) | PR 머지, 대시보드 확인(GA4·Supabase·itch·포털), itch.io zip 업로드, 스크린샷 공유 |
+
+**배포 흐름**
+1. Claude가 작업 브랜치(`claude/...`)에 커밋·push → PR 생성
+2. Wan님이 아이패드에서 PR 머지 → main 반영 → **Netlify·GitHub Pages 자동 재배포**
+3. itch.io는 자동 배포 아님 → 아래 절차로 수동 업로드
+4. 포털(CrazyGames/Newgrounds)은 `portal/build_portal.py`로 Claude가 포털 빌드 zip을 재생성 → Wan님이 각 포털 대시보드에서 업로드
+
+**itch.io 업로드 (아이패드)**
+1. Claude가 최신 `index.html`로 `revolv-itch.zip`을 만들어 파일로 전달(루트에 index.html 1개)
+2. 아이패드 '파일' 앱에 저장
+3. Safari → itch.io 대시보드 → REVOLV 편집 → Uploads에서 기존 파일 교체 → 'This file will be played in the browser' 체크 확인 → Save
+
+**아이패드에서 주의할 것**
+- GitHub 워크플로 Enable/Disable 같은 일부 설정은 GitHub 앱에 없을 수 있음 → Safari로 github.com 접속
+- 큰 이미지·영상은 Claude가 만든 파일을 '파일' 앱에 저장해 업로드
+- Claude 세션 컨테이너는 일시적이므로, 작업 결과는 반드시 push/PR까지 끝내야 보존됨
 
 **계정**: Gmail/Instagram 모두 `playrevolv`로 통일. 기존 애드센스 승인 개인 계정은 별도로 두고 GA4/AdMob 등 수익 자산 소유용으로 사용 (공개 채널과 자산 소유를 의도적으로 분리).
 
@@ -44,12 +69,10 @@
 
 - Phase 1 (웹 배포) ✅ 완료
 - Phase 2 (검증 & 폴리시) ✅ 사실상 완료
-- **Phase 3 (글로벌 랭킹) ← 임박, 착수 보류 중**
-  - 트리거: 주간 game_start 150+ (**7/11 기준 126/150, 84%**) / 주간 재방문 10+ (**미확인**) / 리더보드 피드백 3건 (**0/3**)
-  - 데이터 건강도: 밀스톤(5,000점) 도달률 70%, 완주율 85%, 1인당 평균 8.6회 재도전 — 반복 플레이 루프 정상 작동 확인
-  - **Supabase 백엔드 착수는 PM 승인까지 났으나 사용자 요청으로 대기 중** — 재개 시 먼저 확인할 것: 닉네임 등록방식(1회입력/매번입력/익명자동), 리더보드 노출범위(상위10/100/전체)
-  - itch 채널은 GA4로 추적 불가(iframe 샌드박스 구조적 한계) → itch 자체 대시보드(Views/Plays/Ratings/Referrer)로 별도 측정
-- Phase 4 (안드로이드 앱 + AdMob, 보상형 광고 중심) — Phase 3 이후
+- Phase 3 (글로벌 랭킹) ✅ 완료 (7/11 공개, Supabase). 설계는 PHASE3_LEADERBOARD_DESIGN.md
+  - Supabase 무료플랜 7일 비활성 pause 대비 `.github/workflows/supabase-keepalive.yml`이 매일 핑 (T-38, T-41)
+  - itch 채널은 GA4로 추적 불가(iframe 샌드박스 구조적 한계) → itch 자체 대시보드로 별도 측정
+- Phase 4 (안드로이드 앱 + AdMob, 보상형 광고 중심) — 착수 대기 (유입 회복 여부 보고 판단)
 - Phase 5 (iOS) — 이후
 
 ## 홍보 운영 체계 (별도 세션 존재)
@@ -62,14 +85,13 @@
 
 ## STATUS.md — 단일 진실 공급원
 
-프로젝트의 모든 작업 상태(완료/진행중/예정/보류)는 git 저장소에 있는 **STATUS.md** 파일 하나로 관리합니다. "완료"의 정의는 "코드 작성 + push + 배포 확인까지 끝난 상태"입니다. 새 대화에서도 이 파일을 최신 기준으로 삼아야 합니다 — 최신 STATUS.md는 별도로 함께 첨부하거나, 로컬 저장소(`C:\SWS\revolv\STATUS.md`)에서 최신본을 가져와 공유해주세요.
+프로젝트의 모든 작업 상태(완료/진행중/예정/보류)는 git 저장소에 있는 **STATUS.md** 파일 하나로 관리합니다. "완료"의 정의는 "코드 작성 + push + 배포 확인까지 끝난 상태"입니다. 새 대화에서도 이 파일을 최신 기준으로 삼아야 합니다. 클라우드 세션에는 저장소가 연결되어 있으므로 파일을 첨부할 필요 없이 Claude가 직접 읽습니다.
 
-## 다음 대화에서 바로 처리해야 할 것
+## 새 대화 시작하는 법 (아이패드)
 
-1. **오늘 수정한 버그(초광각 화면 렌더링 실패)를 배포했는지 확인** — index.html 덮어쓰기 + git push 안 하셨다면 최우선
-2. **itch.io zip 재빌드 및 업로드** (사용자가 직접 하기로 함)
-3. Phase 3 착수 여부 — 사용자가 재개 지시하면 닉네임/리더보드 노출범위 확인 후 Supabase 스키마 설계부터 시작
-4. 홍보팀의 다음 보고(T-30 재방문 수치, itch 대시보드 추이 등) 수령 시 STATUS.md 갱신
+1. Claude Code 클라우드 세션을 `hangoverun/revolv` 저장소를 선택해 시작
+2. `NEW_CHAT_STARTER_PROMPT.txt` 내용을 첫 메시지로 붙여넣기 (파일 첨부 불필요)
+3. Claude가 STATUS.md·이 문서를 읽고 현재 상태 요약 + 다음 할 일 제안
 
 ---
-*이 문서는 새 대화 시작용 요약이며, 세부 구현 결정(정확한 CSS 값, 함수명 등)은 revolv.html 소스가 최종 근거입니다.*
+*이 문서는 새 대화 시작용 요약이며, 세부 구현 결정(정확한 CSS 값, 함수명 등)은 저장소의 index.html 소스가 최종 근거입니다.*
