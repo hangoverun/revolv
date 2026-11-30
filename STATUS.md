@@ -10,7 +10,7 @@
 - **재발 방지 필요**: 현재 별도 조치 없으면 다시 7일 비활성 시 pause됨. Phase 3.5 후보에 주기적 핑(예: GitHub Actions cron으로 REST 엔드포인트 정기 호출) 추가 검토 필요
 
 ## 📬 8/2~11/30 공백기 메일 확인 결과 (11/30)
-- **CrazyGames 반려(8/5)**: 품질 기준 미달 판정. 참고 문서 docs.crazygames.com/requirements/quality/ . 재제출 전략은 별도 판단 필요
+- **CrazyGames 반려(8/5)**: 품질 기준 미달 판정. 11/30 품질 가이드라인 원문 대조 + Playwright 실화면 분석 → 개선 과제 T-43~T-49 도출(📋 예정 참조). 전략: 개선 후 재제출
 - **Newgrounds**: 8/2 공개 이후 별도 메일 없음. 조회수 등 지표는 Wan님 스크린샷으로 확인 예정(클라우드 세션 네트워크에서 newgrounds.com 접근 불가)
 - **리더보드 실데이터(11/30 조회)**: 누적 24명, 8/2 이후 신규 **2명**(8/27·9/11, 모두 모바일). Newgrounds 공개 후 5주간(8/2~10/6) 유입 사실상 0. 10/6~11/30은 리더보드 정지로 데이터 없음
 - **Supabase**: 'going to be paused' 경고 메일 여러 차례 → 10/6 pause. 11/30 restore 완료(T-41)
@@ -140,6 +140,13 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 |---|---|---|
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
+| T-43 | 🅿1 플레이 화면 비주얼 강화 | CrazyGames 반려 대응 핵심. 얇은 링+점 몇 개뿐인 빈 화면 → 코어 발광/애니메이션, 링 두께·글로우·눈금, 성운 배경, 아이템·파티클 확대, 수집/충돌 피드백 강화. 가이드라인 "Graphics should be of high quality / attractive visuals" |
+| T-44 | 🅿1 숫자 가독성 | 점수·BEST의 0이 사선 네모(Ø)로 렌더되어 깨진 글자처럼 보임 → 숫자 전용 폰트/글리프 교체. 가이드라인 "Make sure the UI is clear" |
+| T-45 | 🅿1 플레이 중 온보딩 | 3장짜리 텍스트 카드(게임 정지·건너뛰기 불가) → 첫 판 시작 시 실제 스파이크를 앞에 두고 탭 손가락 아이콘으로 유도, 텍스트 최소화, SKIP 제공. 가이드라인 "Implement the onboarding in gameplay / skippable / visuals over text" |
+| T-46 | 🅿1 첫 게임오버 흐름 | 첫 사망 0.9초 후 닉네임 창이 점수를 가림 → 결과 화면 먼저, 닉네임 요청은 신기록/RANK 탭 시 등으로 이동 |
+| T-47 | 🅿2 초반 페이싱 | 첫 이벤트 5,000점(자동플레이 기준 1분+)까지 같은 화면 반복 → 첫 이벤트를 앞당기고 60초 내 변화 2~3회, HUD에 다음 목표 진행 바. 가이드라인 "well-paced / no repetitive tasks / clear goals" |
+| T-48 | 🅿3 메타 진행 | 마일스톤 달성으로 오브 스킨 해금 또는 미션 — 재방문 동기. 가이드라인 "clear goals" |
+| T-49 | 🅿3 CrazyGames 재제출 준비 | SDK 연동 필요 여부(Technical/Advertisement 요구사항) 확인, 커버·영상 재제작, 재제출 |
 
 ## 🚫 종결/보류
 | ID | 작업 | 사유 |
