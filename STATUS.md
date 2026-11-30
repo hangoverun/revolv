@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-11-30 (27차) | 갱신 주체: PM (T-41 keepalive 워크플로 60일 자동 비활성화 대응)
+> 최종 갱신: 2026-11-30 (27차) | 갱신 주체: PM (T-41 keepalive 60일 비활성화 대응, T-42 아이패드 작업 체계 전환)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -94,6 +94,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
 | T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | PM/Wan | 10/2 이후 워크플로 정지 확인(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화, 마지막 커밋 8/2). `repo-keepalive` job 추가 — 45일 무커밋 시 `.github/keepalive.txt` 하트비트 커밋(`[skip ci]`로 Netlify 재배포 없음). **11/30 진행**: 워크플로 Enable 후 수동 실행 → curl exit 6(DNS 조회 실패)로 실패, Supabase가 pause 상태임을 확인(10/9경부터로 추정, 약 7주간 리더보드 불통) → Wan님이 대시보드에서 restore → 재실행 성공(run #64). **남은 행동**: PR #1 main 머지 |
+| T-42 | 아이패드 작업 체계 전환 | PM | PROJECT_NOTE.md에 '작업 환경' 섹션 신설(클라우드 세션 작업 → PR → 아이패드 머지 → 자동 배포, itch 아이패드 업로드 절차), 로컬 PC 경로 의존 문구 제거, 낡은 Phase 3/다음할일 섹션 정리. NEW_CHAT_STARTER_PROMPT.txt를 저장소 직접 읽기 방식으로 재작성. 저장소의 `revolv-itch.zip`이 7/11 리더보드 이전 빌드로 남아 있어 현재 index.html로 재생성. **남은 행동**: PR #1 머지 / itch 실제 게시본에 RANK 버튼 있는지 확인 |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
 
