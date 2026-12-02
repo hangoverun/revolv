@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-11-30 (27차) | 갱신 주체: PM (T-41 keepalive 60일 비활성화 대응, T-42 아이패드 작업 체계 전환)
+> 최종 갱신: 2026-12-02 (28차) | 갱신 주체: PM (CrazyGames 반려 대응 1차: T-44·T-45·T-46)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -102,6 +102,9 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
+| T-44 | 숫자 가독성 | PM | 숫자(0~9)만 Oxanium 서브셋 폰트로 대체(Orbitron의 사선 0 제거), DOM·캔버스·공유이미지 모두 적용. **PR #2 머지 대기** |
+| T-45 | 플레이 중 온보딩 | PM | 게임 정지 텍스트 카드 3장 제거 → 첫 판에 실제 스파이크 앞에서 오브 감속·정지 + '탭해서 방향 전환!' + SKIP(키보드 기기는 'TAP / SPACE'). 스킬은 첫 충전 시 버튼 옆 말풍선(게임 정지 없음). **PR #2 머지 대기** |
+| T-46 | 첫 게임오버 흐름 | PM | 결과를 가리던 자동 닉네임 팝업 제거 → 결과 화면 안 '세계 랭킹에 등록' 버튼(닉네임 있으면 숨김, 자동 제출 유지). **PR #2 머지 대기** |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
 
@@ -141,9 +144,6 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
 | T-43 | 🅿1 플레이 화면 비주얼 강화 | CrazyGames 반려 대응 핵심. 얇은 링+점 몇 개뿐인 빈 화면 → 코어 발광/애니메이션, 링 두께·글로우·눈금, 성운 배경, 아이템·파티클 확대, 수집/충돌 피드백 강화. 가이드라인 "Graphics should be of high quality / attractive visuals" |
-| T-44 | 🅿1 숫자 가독성 | 점수·BEST의 0이 사선 네모(Ø)로 렌더되어 깨진 글자처럼 보임 → 숫자 전용 폰트/글리프 교체. 가이드라인 "Make sure the UI is clear" |
-| T-45 | 🅿1 플레이 중 온보딩 | 3장짜리 텍스트 카드(게임 정지·건너뛰기 불가) → 첫 판 시작 시 실제 스파이크를 앞에 두고 탭 손가락 아이콘으로 유도, 텍스트 최소화, SKIP 제공. 가이드라인 "Implement the onboarding in gameplay / skippable / visuals over text" |
-| T-46 | 🅿1 첫 게임오버 흐름 | 첫 사망 0.9초 후 닉네임 창이 점수를 가림 → 결과 화면 먼저, 닉네임 요청은 신기록/RANK 탭 시 등으로 이동 |
 | T-47 | 🅿2 초반 페이싱 | 첫 이벤트 5,000점(자동플레이 기준 1분+)까지 같은 화면 반복 → 첫 이벤트를 앞당기고 60초 내 변화 2~3회, HUD에 다음 목표 진행 바. 가이드라인 "well-paced / no repetitive tasks / clear goals" |
 | T-48 | 🅿3 메타 진행 | 마일스톤 달성으로 오브 스킨 해금 또는 미션 — 재방문 동기. 가이드라인 "clear goals" |
 | T-49 | 🅿3 CrazyGames 재제출 준비 | SDK 연동 필요 여부(Technical/Advertisement 요구사항) 확인, 커버·영상 재제작, 재제출 |

@@ -34,6 +34,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Megrim&family=Orbitron:wght@400;500;700&family=Gothic+A1:wght@400;700&display=swap" rel="stylesheet">
+<!-- 숫자 전용(0~9만 서브셋): Orbitron의 0은 사선이 그어진 네모(Ø)라 점수가 깨진 글자처럼 보임 → 숫자만 Oxanium으로 대체 -->
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;700&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    REVOLV — 스타일
@@ -48,7 +50,7 @@
 :root{
   --ink:#05040f; --cyan:#7df9ff; --amber:#ffd166;
   --rose:#ff2d78; --viola:#b26bff;
-  --font-d:'Orbitron','Gothic A1',system-ui,sans-serif;    /* 디스플레이 (SF 기하학) */
+  --font-d:'Oxanium','Orbitron','Gothic A1',system-ui,sans-serif; /* Oxanium은 숫자만 포함 → 글자는 Orbitron으로 폴백 */    /* 디스플레이 (SF 기하학) */
   --font-logo:'Megrim','Orbitron',system-ui,sans-serif;    /* 로고 (모노라인 스켈레톤) */
   --font-b:'Gothic A1',system-ui,-apple-system,sans-serif;  /* 본문 */
 }
@@ -141,6 +143,27 @@ body{
   animation:hintBlink 1.4s ease-in-out infinite;
 }
 @keyframes hintBlink{0%,100%{opacity:.25}50%{opacity:.85}}
+/* 첫 판 온보딩 안내 */
+#guide{
+  position:absolute;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));
+  display:none;flex-direction:column;align-items:center;gap:12px;pointer-events:none;
+}
+#guide.show{display:flex}
+#guide-msg{
+  font-family:var(--font-d);font-weight:700;font-size:clamp(16px,4.6vw,22px);letter-spacing:.12em;
+  color:var(--cyan);text-shadow:0 0 14px rgba(125,249,255,.8);opacity:.75;transition:opacity .2s,transform .2s;
+}
+#guide.hold #guide-msg{opacity:1;transform:scale(1.12);animation:guidePulse .8s ease-in-out infinite}
+@keyframes guidePulse{0%,100%{text-shadow:0 0 14px rgba(125,249,255,.8)}50%{text-shadow:0 0 28px rgba(125,249,255,1),0 0 52px rgba(125,249,255,.6)}}
+#btn-guide-skip{pointer-events:auto;background:transparent;color:rgba(232,230,255,.6);border:1px solid rgba(232,230,255,.25);box-shadow:none;padding:8px 18px;font-size:12px}
+/* 스킬 첫 충전 안내 말풍선 (게임은 멈추지 않음) */
+#sk-tip{
+  position:fixed;z-index:25;display:none;max-width:min(260px,70vw);padding:9px 13px;border-radius:12px;
+  background:rgba(18,16,46,.94);border:1px solid rgba(125,249,255,.45);
+  font-size:13px;line-height:1.45;color:#e8e6ff;text-align:center;pointer-events:none;
+  box-shadow:0 0 18px rgba(125,249,255,.25);
+}
+#sk-tip.show{display:block}
 
 /* ---------- 스킬 버튼 (무적 / 자석) ---------- */
 #skills{
@@ -310,6 +333,8 @@ body{
 .share-btn:active{transform:scale(.93);box-shadow:0 0 18px rgba(125,249,255,.5)}
 .share-btn.done{border-color:var(--amber);color:var(--amber)}
 .share-ic{font-size:14px;line-height:1}
+/* 게임오버: 닉네임 미등록 시 결과 화면 안에서 랭킹 등록 유도 (자동 팝업 대신) */
+.over-save{margin:16px auto 0;border-color:rgba(255,209,102,.6);color:var(--amber);box-shadow:0 0 14px rgba(255,209,102,.18)}
 
 /* ---------- 언어 선택 버튼 ---------- */
 .lang-row{margin-top:20px;display:flex;gap:10px}
@@ -454,7 +479,7 @@ body{
 
 /* 모션 최소화 설정 존중 */
 @media (prefers-reduced-motion:reduce){
-  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next{animation:none}
+  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg{animation:none}
 }
 </style>
 </head>
@@ -478,6 +503,9 @@ body{
   <div id="combo">COMBO ×2</div>
   <div id="best-hud">BEST<b id="best-val">0</b></div>
   <div id="tap-hint"></div>
+  <!-- 첫 판 온보딩: 게임을 멈추지 않고 실제 스파이크 앞에서 탭을 유도 -->
+  <div id="guide"><div id="guide-msg"></div><button class="btn small" id="btn-guide-skip">SKIP ▸</button></div>
+  <div id="sk-tip"></div>
   <div id="skills">
     <button class="skill" id="sk-shield" style="--c:#7df9ff" aria-label="무적">
       <span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6v5.1c0 4.6-2.9 8.2-7 9.8-4.1-1.6-7-5.2-7-9.8V5.6L12 3z"/><path d="M12 3v17.5" opacity=".4"/></svg></span><span class="lb" id="lb-shield"></span>
@@ -521,6 +549,7 @@ body{
     <div class="over-score" id="final-score">0</div>
     <div id="new-record">★ NEW RECORD ★</div>
     <div class="over-best" id="final-best">BEST 0</div>
+    <button class="share-btn over-save" id="btn-save-rank"><span class="share-ic">🏆</span><span id="lbl-save-rank"></span></button>
     <div class="next-goal" id="over-goal"></div>
     <button class="btn restart" id="btn-restart">RETRY</button>
     <div class="share-row">
@@ -728,6 +757,10 @@ const L = {
     boardError: '리더보드를 불러오지 못했습니다.<br>잠시 후 다시 시도해주세요.',
     myRankLbl: '내 순위',
     setNickCta: '닉네임 등록하고 순위 보기',
+    saveRankCta: '세계 랭킹에 등록',
+    guideTap: '👆 탭해서 방향 전환!',
+    guideTapKey: '👆 탭 / SPACE 로 방향 전환!',
+    skTip: { shield: '무적 준비 완료! 누르면 3초간 스파이크를 부수며 통과', magnet: '자석 준비 완료! 누르면 모든 스파크를 끌어당김' },
     noScoreYet: '아직 등록된 점수가 없어요.<br>한 판 플레이하면 순위가 표시됩니다.',
     nickTitle: '닉네임 등록',
     nickDesc: '리더보드에 표시될 닉네임을 입력하세요 (최대 12자)\n※ 닉네임은 모든 플레이어에게 공개되니 실명·이메일 등 개인정보는 사용하지 마세요.',
@@ -782,6 +815,10 @@ const L = {
     boardError: 'Could not load the leaderboard.<br>Please try again shortly.',
     myRankLbl: 'YOUR RANK',
     setNickCta: 'Set a nickname to see your rank',
+    saveRankCta: 'SAVE TO WORLD RANK',
+    guideTap: '👆 TAP to reverse!',
+    guideTapKey: '👆 TAP / SPACE to reverse!',
+    skTip: { shield: 'Shield ready! Tap it to smash spikes for 3s', magnet: 'Magnet ready! Tap it to pull in every spark' },
     noScoreYet: 'No score submitted yet.<br>Play a round to see your rank.',
     nickTitle: 'Save Your Rank',
     nickDesc: 'Enter a nickname to show on the leaderboard (up to 12 characters)\n※ Your nickname is public — don\'t use your real name, email, or other personal info.',
@@ -818,6 +855,8 @@ function applyLang(){
   if ($('lbl-copy')) $('lbl-copy').textContent = d.copyLink;
   if ($('lbl-rank')) $('lbl-rank').textContent = d.rank;
   if ($('lbl-rank2')) $('lbl-rank2').textContent = d.rank;
+  if ($('lbl-save-rank')) $('lbl-save-rank').textContent = d.saveRankCta;
+  if ($('guide-msg')) $('guide-msg').textContent = FINE_POINTER ? d.guideTapKey : d.guideTap;
   if ($('board-title')) $('board-title').textContent = d.boardTitle;
   if ($('btn-board-close')) $('btn-board-close').textContent = d.close;
   if ($('nick-title')) $('nick-title').textContent = d.nickTitle;
@@ -1349,6 +1388,7 @@ function flash(color, a){ flashColor = color; flashA = Math.max(flashA, a); }
 // ---------- 조작: 방향 반전 ----------
 function reverse(){
   P.dir *= -1;
+  if (guide) endGuide(true);
   sndReverse();
   const { x: px, y: py } = pPos();
   ripple(px, py, '125,249,255', 44);
@@ -1359,6 +1399,7 @@ function activateShield(){
   if (S.mode !== 'playing' || S.paused || counting || S.shieldT > 0 || S.shieldGauge < SHIELD_CD) return;
   S.shieldGauge = 0;
   S.shieldT = SHIELD_DUR;
+  hideSkillTip();
   const { x: px, y: py } = pPos();
   ripple(px, py, '255,255,255', 76);
   popText(px, py - 26, 'SHIELD!', '125,249,255', 18);
@@ -1369,6 +1410,7 @@ function activateShield(){
 // ---------- 스킬: 자석 ----------
 function activateMagnet(){
   if (S.mode !== 'playing' || S.paused || counting || S.magnetGauge < MAGNET_CD) return;
+  hideSkillTip();
   let n = 0;
   for (const it of items){
     if (it.kind === 'spark' && !it.pulled){
@@ -1490,36 +1532,88 @@ try {
   tutSeen = localStorage.getItem('revolv_tut1') === '1';
   for (const k of Object.keys(seen)) seen[k] = localStorage.getItem('revolv_tut_' + k) === '1';
 } catch(e){}
-let tutMode = null;      // 'intro' | 'card' | null
-let tutStep = 0;
+let tutMode = null;      // 'card' | null  (이벤트 안내 카드)
 let cardSeenKey = null;  // 현재 SKIP 카드가 저장할 키
 
-const TUT_STEPS = [
-  { icon:'🌀', pos:'center' },
-  { icon: ico('shield', 34), pos:'bottom point-left', spot:'sk-shield' },
-  { icon: ico('magnet', 34), pos:'bottom point-right', spot:'sk-magnet' },
-];
+// ---------- 첫 판 온보딩 (T-45) ----------
+// 게임을 멈추는 텍스트 카드 대신: 첫 판에 오브 앞쪽에 스파이크 1개를 두고,
+// 다가가면 오브가 감속·정지하며 "탭해서 방향 전환!"을 띄운다. 탭(반전)하면 완료.
+// 스킬은 게이지가 처음 찼을 때 버튼 옆 말풍선으로만 안내한다.
+const FINE_POINTER = (() => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch(e){ return false; } })();
+let guide = null;      // { hold:boolean } | null
+const skTipSeen = { shield: false, magnet: false };
+try { for (const k of Object.keys(skTipSeen)) skTipSeen[k] = localStorage.getItem('revolv_tip_' + k) === '1'; } catch(e){}
+let skTipTimer = 0;    // 말풍선 남은 표시 시간 (초)
 
-function showTutCard(step){
-  const d = TUT_STEPS[step];
-  $('tut-icon').innerHTML = d.icon;
-  $('tut-title').textContent = T('tutT')[step];
-  $('tut-body').innerHTML = T('tutB')[step];
-  $('tut-card').className = 'tut-card ' + d.pos;
-  $('tut').className = 'show' + (d.spot ? ' light' : '');
-  // 소개 중인 버튼 스포트라이트 + 게이지 가득 찬 데모 표시
+function startGuide(){
+  guide = { hold: false };
+  spikeGrace = 1e9; // 안내 중에는 무작위 스파이크 없음
+  items.push({ kind: 'spike', angle: P.angle + P.dir * 2.2, ring: 0, t: 0, warn: 0.9, life: 1e9, tut: true });
+  $('guide').className = 'show';
+  $('tap-hint').style.display = 'none';
+}
+function endGuide(completed){
+  if (!guide) return;
+  guide = null;
+  const sp = items.find(i => i.tut);
+  if (sp){ sp.tut = false; sp.life = sp.t + 0.45; } // 즉시 페이드아웃 (페이드 중에는 충돌 판정 없음)
+  spikeGrace = completed ? 1.5 : 0.6;
+  spikeSpawnT = 0.6;
+  $('guide').className = '';
+  if (completed){
+    const { x, y } = pPos();
+    popText(x, y - 30, 'NICE!', '125,249,255', 22);
+  }
+  tutSeen = true;
+  track('tutorial_complete', { skipped: !completed });
+  try { localStorage.setItem('revolv_tut1', '1'); } catch(e){}
+}
+// 오브가 안내 스파이크에 다가갈수록 감속 → 0.6rad 앞에서 정지 (이동 배율 반환)
+function guideMoveK(){
+  if (!guide) return 1;
+  const sp = items.find(i => i.tut);
+  if (!sp) return 1;
+  let d = ((sp.angle - P.angle) * P.dir) % TAU;
+  if (d < 0) d += TAU;
+  let k = clamp((d - 0.6) / 0.4, 0, 1);
+  if (k < 0.03) k = 0; // 비례 감속은 정지점에 수렴만 하므로 거의 멈추면 완전히 정지
+  const hold = k === 0;
+  if (hold !== guide.hold){ guide.hold = hold; $('guide').className = 'show' + (hold ? ' hold' : ''); }
+  return k;
+}
+function showSkillTip(k){
+  skTipSeen[k] = true;
+  try { localStorage.setItem('revolv_tip_' + k, '1'); } catch(e){}
+  const btn = $(k === 'shield' ? 'sk-shield' : 'sk-magnet');
+  const tip = $('sk-tip');
+  tip.textContent = T('skTip')[k] + (FINE_POINTER ? (k === 'shield' ? ' (Q)' : ' (E)') : '');
+  tip.className = 'show';
+  btn.classList.add('spotlight');
+  const r = btn.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (r.left > innerWidth * 0.7){ // 가로화면: 스킬 버튼이 오른쪽 세로 배치 → 왼쪽에 표시
+    tip.style.left = Math.max(8, r.left - tw - 12) + 'px';
+    tip.style.top = Math.max(8, r.top + r.height / 2 - th / 2) + 'px';
+  } else {
+    tip.style.left = clamp(r.left + r.width / 2 - tw / 2, 8, innerWidth - tw - 8) + 'px';
+    tip.style.top = Math.max(8, r.top - th - 12) + 'px';
+  }
+  skTipTimer = 4.5;
+}
+function hideSkillTip(){
+  skTipTimer = 0;
+  $('sk-tip').className = '';
   $('sk-shield').classList.remove('spotlight');
   $('sk-magnet').classList.remove('spotlight');
-  if (d.spot){
-    const b = $(d.spot);
-    b.classList.add('spotlight');
-    b.style.setProperty('--p', 1);
-  }
 }
-function startTutorial(){
-  tutMode = 'intro'; tutStep = 0;
-  S.paused = true;
-  showTutCard(0);
+function updateSkillTips(dt){
+  if (skTipTimer > 0){
+    skTipTimer -= dt;
+    if (skTipTimer <= 0) hideSkillTip();
+    return;
+  }
+  if (guide) return;
+  if (!skTipSeen.shield && S.shieldGauge >= SHIELD_CD) showSkillTip('shield');
+  else if (!skTipSeen.magnet && S.magnetGauge >= MAGNET_CD) showSkillTip('magnet');
 }
 let bhTutAt = 0; // SKIP 카드 등장 시각 (반사 탭 방지용)
 // 인게임 이벤트 안내 카드: SKIP 버튼으로만 닫힘 (블랙홀/혜성/듀얼 오빗 공용)
@@ -1545,13 +1639,7 @@ function endTutorial(){
 }
 function tutNext(){
   sndClick();
-  if (tutMode === 'intro'){
-    tutStep++;
-    if (tutStep < TUT_STEPS.length){ showTutCard(tutStep); return; }
-    tutSeen = true;
-    track('tutorial_complete', {});
-    try { localStorage.setItem('revolv_tut1', '1'); } catch(e){}
-  } else if (tutMode === 'card'){
+  if (tutMode === 'card'){
     if (cardSeenKey){
       try { localStorage.setItem('revolv_tut_' + cardSeenKey, '1'); } catch(e){}
       cardSeenKey = null;
@@ -1595,7 +1683,8 @@ function startGame(){
   // 튜토리얼 상태 정리 후, 첫 판이면 튜토리얼 시작
   S.paused = false; tutMode = null;
   $('tut').className = '';
-  if (!tutSeen) startTutorial();
+  guide = null; $('guide').className = ''; hideSkillTip();
+  if (!tutSeen) startGuide();
 }
 
 function die(spike){
@@ -1629,12 +1718,11 @@ function showGameOver(){
   $('hud').classList.remove('show');
   $('over').classList.add('show');
   if (isRecord) setTimeout(sndRecord, 350); else sndGameOver();
-  // 리더보드: 닉네임이 있으면 조용히 자동 제출, 없으면 최초 1회 등록을 유도
-  if (getNickname()){
-    submitScore(S.score, S.time);
-  } else if (!nickSkipped()){
-    setTimeout(openNick, 900);
-  }
+  // 리더보드: 닉네임이 있으면 조용히 자동 제출, 없으면 결과 화면 안의 등록 버튼으로 유도
+  // (결과를 가리는 자동 팝업은 첫 판 경험을 해쳐서 제거 — T-46)
+  const hasNick = !!getNickname();
+  $('btn-save-rank').style.display = hasNick ? 'none' : '';
+  if (hasNick) submitScore(S.score, S.time);
 }
 
 function updateCombo(){
@@ -1694,24 +1782,24 @@ function makeShareImage(score, isRecord){
   spaced('REVOLV', '400 76px Megrim, sans-serif', 130, 22, '#fff', 'rgba(125,249,255,.9)', 24);
   // 점수
   c.textAlign = 'center';
-  c.font = '500 40px Orbitron, sans-serif';
+  c.font = '500 40px Oxanium, Orbitron, sans-serif';
   c.fillStyle = 'rgba(232,230,255,.6)';
   c.fillText(L[lang].nextEventLbl === 'NEXT EVENT' ? 'SCORE' : '점수', w/2, h*0.60);
-  c.font = '700 120px Orbitron, sans-serif';
+  c.font = '700 120px Oxanium, Orbitron, sans-serif';
   c.fillStyle = '#fff'; c.shadowColor = 'rgba(125,249,255,.6)'; c.shadowBlur = 24;
   c.fillText(score.toLocaleString(), w/2, h*0.60 + 108);
   c.shadowBlur = 0;
   if (isRecord){
-    c.font = '700 30px Orbitron, sans-serif';
+    c.font = '700 30px Oxanium, Orbitron, sans-serif';
     c.fillStyle = '#ffd166'; c.shadowColor = '#ffd166'; c.shadowBlur = 14;
     c.fillText('★ NEW RECORD ★', w/2, h*0.60 + 152);
     c.shadowBlur = 0;
   }
   // CAN YOU BEAT THIS? + 주소
-  c.font = '700 26px Orbitron, sans-serif';
+  c.font = '700 26px Oxanium, Orbitron, sans-serif';
   c.fillStyle = 'rgba(125,249,255,.9)';
   c.fillText('CAN YOU BEAT THIS?', w/2, h - 70);
-  c.font = '400 20px Orbitron, sans-serif';
+  c.font = '400 20px Oxanium, Orbitron, sans-serif';
   c.fillStyle = 'rgba(232,230,255,.5)';
   c.fillText('playrevolv.netlify.app', w/2, h - 36);
   c.textAlign = 'left';
@@ -1782,9 +1870,6 @@ function getNickname(){
 }
 function setNickname(n){
   try { localStorage.setItem('revolv_nick', n); } catch(e){}
-}
-function nickSkipped(){
-  try { return localStorage.getItem('revolv_nick_skipped') === '1'; } catch(e){ return false; }
 }
 function setNickSkipped(){
   try { localStorage.setItem('revolv_nick_skipped', '1'); } catch(e){}
@@ -1911,6 +1996,7 @@ function saveNickAndSubmit(){
   sndClick();
   setNickname(v);
   closeNick();
+  $('btn-save-rank').style.display = 'none';
   // 방금 종료된 판이 있다면 그 기록을 바로 제출 (게임오버 직후 최초 등록 흐름)
   if (S.mode === 'over') submitScore(S.score, S.time);
 }
@@ -1970,6 +2056,7 @@ function update(dt){
     if (S.shieldT <= 0){ S.shieldT = 0; sndShieldEnd(); }
   }
   updateSkillUI();
+  updateSkillTips(dt);
 
   // ----- 이벤트 스케줄러: 5000점마다 위기(블랙홀) ↔ 보상(피버) 교차 -----
   if (S.score >= S.nextEvent && !S.bhActive && S.feverT <= 0){
@@ -2065,7 +2152,7 @@ function update(dt){
 
   // 속도를 목표치로 부드럽게 수렴 (레벨업 시 점진 가속)
   P.speed += (targetSpeed() - P.speed) * dt * 2;
-  P.angle += P.dir * P.speed * dt;
+  P.angle += P.dir * P.speed * dt * guideMoveK();
   pushTrail();
 
   // 레벨업 체크
@@ -2325,6 +2412,16 @@ function render(){
     const { x: px, y: py } = pPos();
     drawPlayer(px, py);
 
+    // 첫 판 온보딩: 정지 중 "탭하세요" 펄스 링
+    if (guide && guide.hold){
+      const ph = (performance.now() % 900) / 900;
+      ctx.beginPath();
+      ctx.arc(px, py, P.r + 8 + ph * 26, 0, TAU);
+      ctx.strokeStyle = 'rgba(125,249,255,' + (0.85 * (1 - ph)).toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
     // 무적 실드 오라 (종료 0.9초 전부터 깜빡임 경고)
     if (S.shieldT > 0){
       const blink = S.shieldT < 0.9 ? (Math.sin(performance.now() / 55) > 0 ? 1 : 0.2) : 1;
@@ -2360,7 +2457,7 @@ function render(){
   // 플로팅 텍스트
   for (const t of texts){
     const a = clamp(t.life / t.max, 0, 1);
-    ctx.font = '700 ' + t.size + 'px "Orbitron","Gothic A1",sans-serif';
+    ctx.font = '700 ' + t.size + 'px "Oxanium","Orbitron","Gothic A1",sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(' + t.color + ',' + a.toFixed(3) + ')';
     ctx.shadowColor = 'rgba(' + t.color + ',0.8)';
@@ -2774,6 +2871,17 @@ $('btn-tut-skip').addEventListener('pointerdown', e => {
   if (performance.now() - bhTutAt < 500) return;
   audioCtx();
   tutNext();
+});
+// 첫 판 온보딩 SKIP
+$('btn-guide-skip').addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  audioCtx(); sndClick();
+  endGuide(false);
+});
+// 게임오버: 랭킹 등록 버튼 → 닉네임 입력
+$('btn-save-rank').addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  openNick();
 });
 // 도움말 페이지 열기/닫기 (홈 화면 ? 버튼)
 $('btn-help-open').addEventListener('pointerdown', e => {
