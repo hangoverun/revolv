@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-11-30 (27차) | 갱신 주체: PM (T-41 keepalive 60일 비활성화 대응, T-42 아이패드 작업 체계 전환)
+> 최종 갱신: 2026-12-02 (28차) | 갱신 주체: PM (CrazyGames 반려 대응 1차: T-44·T-45·T-46)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -8,6 +8,13 @@
 - Wan님 확인 결과 **7/31부터 pause 상태였음**. 대시보드에서 resume 처리 → 8/2 정상화 확인(리더보드 정상 로드, 1위 Com 160,710점 등 실데이터 확인)
 - **영향**: 7/31~8/2 사이 리더보드에 접속한 유저는 전원 오류만 봤을 것 → "리더보드 피드백 3건" 트리거가 0/3에 머문 원인 중 하나일 가능성
 - **재발 방지 필요**: 현재 별도 조치 없으면 다시 7일 비활성 시 pause됨. Phase 3.5 후보에 주기적 핑(예: GitHub Actions cron으로 REST 엔드포인트 정기 호출) 추가 검토 필요
+
+## 📬 8/2~11/30 공백기 메일 확인 결과 (11/30)
+- **CrazyGames 반려(8/5)**: 품질 기준 미달 판정. 11/30 품질 가이드라인 원문 대조 + Playwright 실화면 분석 → 개선 과제 T-43~T-49 도출(📋 예정 참조). 전략: 개선 후 재제출
+- **Newgrounds**: 공개 URL(portal/view/1045030) 접속 시 "That submission doesn't exist". 12/2 Wan님 확인 결과 프로젝트 상태 **Un-Published**(Created/Modified 모두 8/2), 운영진 메시지·삭제 알림 메일 없음. 원인 미확인(심사 투표 탈락 또는 공개 절차 미완료 추정) → 현재 Newgrounds 노출 0
+- **리더보드 실데이터(11/30 조회)**: 누적 24명, 8/2 이후 신규 **2명**(8/27·9/11, 모두 모바일). Newgrounds 공개 후 5주간(8/2~10/6) 유입 사실상 0. 10/6~11/30은 리더보드 정지로 데이터 없음
+- **Supabase**: 'going to be paused' 경고 메일 여러 차례 → 10/6 pause. 11/30 restore 완료(T-41)
+- **⚠️ Netlify 10/11 Free 플랜으로 다운그레이드**: 월 300크레딧, 초과 시 프로젝트 전체 정지. **Wan님 의도한 다운그레이드**(유입 증가로 필요해지면 재업그레이드) → 배포 횟수를 아껴야 함(작업을 모아서 PR 1개로 머지, 하트비트 커밋은 `[skip ci]`로 배포 없음)
 
 ## 📉 성장 진단 (8/2) — 유입 정지, 리텐션은 정상
 
@@ -85,7 +92,9 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-37 | Supabase 프로젝트 일시정지 장애 복구 | 7/31 자동 pause(무료플랜 비활성 정책) → 리더보드 조회 전면 불가 → 8/2 Wan님이 대시보드에서 resume, 정상화 확인. 상세는 하단 T-37 상세 참조 |
 | T-38 | Supabase 재pause 방지 자동 핑 | `.github/workflows/supabase-keepalive.yml` 추가 — 매일 UTC 03:00(KST 정오) `GET /rest/v1/scores?select=score&limit=1` 호출로 7일 무활동 pause 카운트다운 리셋. index.html에 이미 하드코딩된 공개용(publishable) anon key 재사용 (RLS 읽기전용이라 노출 안전). 실패 시 워크플로 자체가 실패 처리되어 Actions 탭/이메일로 확인 가능 |
 | T-39 | 웹게임 포털 입점 패키지 제작 | 포털 규정 대응 빌드(42KB)+커버 3종(1920x1080/800x1200/800x800)+영문 스토어 문구+제출 가이드 완성. Playwright 자동검증 13/15 통과(잔여 2건은 검증 샌드박스의 외부도메인 차단이 원인). `portal/` 폴더 및 **PORTAL_SUBMISSION.md** 참조. 계정 생성·업로드는 Wan님 진행 대기 |
-| T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출, **AWAITING REVIEW**(Category: Arcade, Tags: Avoid/Skill/1 Player/Obstacle/Survival) — 심사 결과 대기중. Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
+| T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출 → **8/5 반려**(사유: "The overall quality of the game does not yet meet the expectations of our platform" — 품질 가이드라인 미달. 버그/저작권/연동 문제가 아닌 품질 판정). Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
+| T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | 10/2 이후 워크플로 정지(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화) → Supabase 재pause(**10/6 pause 확인 메일**, 약 8주 리더보드 불통 — 사전 경고 메일 다수 수신했으나 미확인). 11/30 Wan님 restore + 워크플로 Enable. `repo-keepalive` job(45일 무커밋 시 `[skip ci]` 하트비트 커밋) 추가, ping 실패 원인 로깅 보강. PR #1 머지 후 main에서 수동 실행 성공(run #65) 확인 |
+| T-42 | 아이패드 작업 체계 전환 | PROJECT_NOTE.md '작업 환경' 섹션(클라우드 세션 → PR → 아이패드 머지 → 자동 배포, itch 아이패드 업로드 절차), NEW_CHAT_STARTER_PROMPT.txt 재작성, `revolv-itch.zip` 현재 빌드로 재생성. PR #1 머지. itch 게시본에 RANK 버튼·리더보드 조회 정상 확인(11/30, Wan님) |
 
 ## 🔶 진행중
 | ID | 작업 | 담당 | 다음 행동 |
@@ -93,8 +102,9 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
-| T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | PM/Wan | 10/2 이후 워크플로 정지 확인(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화, 마지막 커밋 8/2). `repo-keepalive` job 추가 — 45일 무커밋 시 `.github/keepalive.txt` 하트비트 커밋(`[skip ci]`로 Netlify 재배포 없음). **11/30 진행**: 워크플로 Enable 후 수동 실행 → curl exit 6(DNS 조회 실패)로 실패, Supabase가 pause 상태임을 확인(10/9경부터로 추정, 약 7주간 리더보드 불통) → Wan님이 대시보드에서 restore → 재실행 성공(run #64). **남은 행동**: PR #1 main 머지 |
-| T-42 | 아이패드 작업 체계 전환 | PM | PROJECT_NOTE.md에 '작업 환경' 섹션 신설(클라우드 세션 작업 → PR → 아이패드 머지 → 자동 배포, itch 아이패드 업로드 절차), 로컬 PC 경로 의존 문구 제거, 낡은 Phase 3/다음할일 섹션 정리. NEW_CHAT_STARTER_PROMPT.txt를 저장소 직접 읽기 방식으로 재작성. 저장소의 `revolv-itch.zip`이 7/11 리더보드 이전 빌드로 남아 있어 현재 index.html로 재생성. **남은 행동**: PR #1 머지 / itch 실제 게시본에 RANK 버튼 있는지 확인 |
+| T-44 | 숫자 가독성 | PM | 숫자(0~9)만 Oxanium 서브셋 폰트로 대체(Orbitron의 사선 0 제거), DOM·캔버스·공유이미지 모두 적용. **PR #2 머지 대기** |
+| T-45 | 플레이 중 온보딩 | PM | 게임 정지 텍스트 카드 3장 제거 → 첫 판에 실제 스파이크 앞에서 오브 감속·정지 + '탭해서 방향 전환!' + SKIP(키보드 기기는 'TAP / SPACE'). 스킬은 첫 충전 시 버튼 옆 말풍선(게임 정지 없음). **PR #2 머지 대기** |
+| T-46 | 첫 게임오버 흐름 | PM | 결과를 가리던 자동 닉네임 팝업 제거 → 결과 화면 안 '세계 랭킹에 등록' 버튼(닉네임 있으면 숨김, 자동 제출 유지). **PR #2 머지 대기** |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
 
@@ -133,6 +143,10 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 |---|---|---|
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
+| T-43 | 🅿1 플레이 화면 비주얼 강화 | CrazyGames 반려 대응 핵심. 얇은 링+점 몇 개뿐인 빈 화면 → 코어 발광/애니메이션, 링 두께·글로우·눈금, 성운 배경, 아이템·파티클 확대, 수집/충돌 피드백 강화. 가이드라인 "Graphics should be of high quality / attractive visuals" |
+| T-47 | 🅿2 초반 페이싱 | 첫 이벤트 5,000점(자동플레이 기준 1분+)까지 같은 화면 반복 → 첫 이벤트를 앞당기고 60초 내 변화 2~3회, HUD에 다음 목표 진행 바. 가이드라인 "well-paced / no repetitive tasks / clear goals" |
+| T-48 | 🅿3 메타 진행 | 마일스톤 달성으로 오브 스킨 해금 또는 미션 — 재방문 동기. 가이드라인 "clear goals" |
+| T-49 | 🅿3 CrazyGames 재제출 준비 | SDK 연동 필요 여부(Technical/Advertisement 요구사항) 확인, 커버·영상 재제작, 재제출 |
 
 ## 🚫 종결/보류
 | ID | 작업 | 사유 |
