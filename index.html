@@ -2622,6 +2622,7 @@ function glowDot(x, y, r, rgb, a){
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
+let decoRingK = 1; // 배경 장식 궤도 표시 비율 (듀얼 오빗 중 0)
 function drawBackdrop(){
   const t = performance.now() / 1000;
   const h = hueShift;
@@ -2636,6 +2637,11 @@ function drawBackdrop(){
   ctx.globalCompositeOperation = 'source-over';
 
   // 바깥 궤도 고리 + 위성 (화면을 "항성계"로 채움)
+  // 듀얼 오빗이 열리면 실제 바깥 궤도와 헷갈리지 않도록 서서히 숨김
+  decoRingK += ((S.dual ? 0 : 1) - decoRingK) * 0.05;
+  if (decoRingK > 0.01){
+  ctx.save();
+  ctx.globalAlpha = decoRingK;
   const rings = [1.55, 2.05, 2.7];
   rings.forEach((k, i) => {
     const rr = R * k;
@@ -2655,6 +2661,8 @@ function drawBackdrop(){
     ctx.fillStyle = i === 1 ? '#ffd9b0' : '#cfe0ff';
     ctx.fill();
   });
+  ctx.restore();
+  }
 
   drawFarPlanet(t, h);
 }
