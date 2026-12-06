@@ -393,6 +393,7 @@ body{
   margin-top:18px;width:100%;max-height:44vh;overflow-y:auto;
   display:flex;flex-direction:column;gap:6px;
   -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;overscroll-behavior:contain; /* 하위권 순위 터치 스크롤 */
 }
 .board-row{
   display:flex;align-items:center;gap:10px;
@@ -723,9 +724,9 @@ if (window.visualViewport){
   window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
 }
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-// 문서 자체의 터치 스크롤 차단 (도움말 페이지 내부 스크롤은 예외 허용)
+// 문서 자체의 터치 스크롤 차단 (도움말·리더보드 목록·스킨 화면 내부 스크롤은 예외 허용)
 document.addEventListener('touchmove', e => {
-  if (e.target && e.target.closest && e.target.closest('#help')) return;
+  if (e.target && e.target.closest && e.target.closest('#help, #board-list, #skins')) return;
   e.preventDefault();
 }, { passive: false });
 
