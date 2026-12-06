@@ -35,13 +35,19 @@ Wan님은 **아이패드로 작업**한다. 로컬 PC(`C:\SWS\revolv`, Windows)�
 **배포 흐름**
 1. Claude가 작업 브랜치(`claude/...`)에 커밋·push → PR 생성
 2. Wan님이 아이패드에서 PR 머지 → main 반영 → **Netlify·GitHub Pages 자동 재배포**
-3. itch.io는 자동 배포 아님 → 아래 절차로 수동 업로드
+3. itch.io는 머지로 자동 배포되지 않음 → Claude가 `scripts/itch-push.sh`로 업로드(아래)
 4. 포털(CrazyGames/Newgrounds)은 `portal/build_portal.py`로 Claude가 포털 빌드 zip을 재생성 → Wan님이 각 포털 대시보드에서 업로드
 
-**itch.io 업로드 (아이패드)**
+**itch.io 업로드 (자동, 2026-12-06~)**
+- Claude가 클라우드 세션에서 `scripts/itch-push.sh` 실행 → butler로 `playrevolv/revolv:html5` 채널에 main 배포본 업로드
+- Wan님은 "itch 반영해줘"라고만 하면 됨. 같은 업로드 자리를 덮어쓰므로 브라우저 실행 설정 유지
+- itch API 키는 클라우드 환경 "Cloud"의 Network secret(api.itch.io)에 저장(채팅·저장소에 키 노출 없음). 키를 재발급하면 환경 설정에서 교체
+
+**itch.io 수동 업로드 (자동화가 막힐 때 대비)**
 1. Claude가 최신 `index.html`로 `revolv-itch.zip`을 만들어 파일로 전달(루트에 index.html 1개)
 2. 아이패드 '파일' 앱에 저장
-3. Safari → itch.io 대시보드 → REVOLV 편집 → Uploads에서 기존 파일 교체 → 'This file will be played in the browser' 체크 확인 → Save
+3. Safari(일반 탭) → itch.io 대시보드 → REVOLV Edit → Uploads에서 파일 교체 → 'This file will be played in the browser' 체크 → Save
+   - 로그인 시 "human verification" 오류: 개인정보 보호 탭·콘텐츠 차단기·IP 주소 가리기를 끄고 재시도
 
 **아이패드에서 주의할 것**
 - GitHub 워크플로 Enable/Disable 같은 일부 설정은 GitHub 앱에 없을 수 있음 → Safari로 github.com 접속

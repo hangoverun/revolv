@@ -105,6 +105,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-44 | 숫자 가독성 | PM | 숫자(0~9)만 Oxanium 서브셋 폰트로 대체(Orbitron의 사선 0 제거), DOM·캔버스·공유이미지 모두 적용. **PR #2 머지 대기** |
 | T-45 | 플레이 중 온보딩 | PM | 게임 정지 텍스트 카드 3장 제거 → 첫 판에 실제 스파이크 앞에서 오브 감속·정지 + '탭해서 방향 전환!' + SKIP(키보드 기기는 'TAP / SPACE'). 스킬은 첫 충전 시 버튼 옆 말풍선(게임 정지 없음). **PR #2 머지 대기** |
 | T-46 | 첫 게임오버 흐름 | PM | 결과를 가리던 자동 닉네임 팝업 제거 → 결과 화면 안 '세계 랭킹에 등록' 버튼(닉네임 있으면 숨김, 자동 제출 유지). **PR #2 머지 대기** |
+| T-50 | itch.io 업로드 자동화 | PM/Wan | butler + itch API 키(클라우드 환경 Network secret)로 클라우드 세션에서 직접 업로드. `scripts/itch-push.sh` 추가. 12/6 첫 push 성공(html5 채널 upload #21141558, 버전 2026.12.06-3413e22). **남은 행동(Wan)**: itch 편집 화면에서 새 업로드에 'played in the browser' 체크 + 기존 수동 업로드 삭제 → 게임 페이지 확인 |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
 
