@@ -292,6 +292,31 @@ body{
 }
 .skill.spotlight .ic{filter:drop-shadow(0 0 6px currentColor)}
 
+/* ---------- T-48 오브 스킨 ---------- */
+#skins{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
+.skins-desc{margin-top:8px;font-size:12px;color:rgba(232,230,255,.6)}
+.skin-grid{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.skin-cell{
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;
+  border-radius:14px;border:1px solid rgba(232,230,255,.12);background:rgba(5,4,15,.35);
+  cursor:pointer;color:rgba(232,230,255,.85);font-family:var(--font-d);font-size:11px;letter-spacing:.08em;
+  transition:transform .12s,border-color .2s;
+}
+.skin-cell:active{transform:scale(.94)}
+.skin-cell.on{border-color:var(--cyan);box-shadow:0 0 14px rgba(125,249,255,.3)}
+.skin-cell.locked{cursor:default;color:rgba(232,230,255,.4)}
+.skin-cell .sub{font-size:9px;letter-spacing:.06em;color:rgba(232,230,255,.45);min-height:11px}
+.skin-cell.on .sub{color:var(--cyan)}
+.skin-orb{width:34px;height:34px;border-radius:50%;position:relative}
+.skin-cell.locked .skin-orb::after{content:'🔒';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;filter:none}
+.skin-next{margin-top:6px;font-size:11px;color:rgba(232,230,255,.55)}
+.skin-next b{color:#fff}
+.skin-dot{width:13px;height:13px;border-radius:50%;flex:none}
+.share-btn.skin-unlock{margin:12px auto 0;border-color:rgba(255,209,102,.6);color:var(--amber);display:none}
+.share-btn.skin-unlock.show{display:flex;animation:unlockPulse 1.6s ease-in-out infinite}
+.share-btn.skin-unlock.equipped{animation:none;border-color:rgba(125,249,255,.5);color:var(--cyan)}
+@keyframes unlockPulse{0%,100%{box-shadow:0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 18px rgba(255,209,102,.45)}}
+
 /* ---------- 도움말 페이지 ---------- */
 #help{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
 .help-panel{
@@ -490,7 +515,7 @@ body{
 
 /* 모션 최소화 설정 존중 */
 @media (prefers-reduced-motion:reduce){
-  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg{animation:none}
+  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show{animation:none}
 }
 </style>
 </head>
@@ -550,6 +575,7 @@ body{
     </div>
     <div class="share-row" style="margin-top:16px">
       <button class="share-btn" id="btn-rank-open"><span class="share-ic">🏆</span><span id="lbl-rank"></span></button>
+      <button class="share-btn" id="btn-skins-open"><span class="skin-dot" id="skin-dot"></span><span id="lbl-skins"></span></button>
     </div>
   </div>
 </div>
@@ -562,6 +588,7 @@ body{
     <div id="new-record">★ NEW RECORD ★</div>
     <div class="over-best" id="final-best">BEST 0</div>
     <button class="share-btn over-save" id="btn-save-rank"><span class="share-ic">🏆</span><span id="lbl-save-rank"></span></button>
+    <button class="share-btn skin-unlock" id="over-unlock"><span class="skin-dot" id="unlock-dot"></span><span id="over-unlock-lbl"></span></button>
     <div class="next-goal" id="over-goal"></div>
     <button class="btn restart" id="btn-restart">RETRY</button>
     <div class="share-row">
@@ -612,6 +639,16 @@ body{
     <div class="tut-body" id="tut-body"></div>
     <div class="tut-next" id="tut-next"></div>
     <button class="btn small tut-skip" id="btn-tut-skip">SKIP ▸</button>
+  </div>
+</div>
+
+<!-- T-48: 오브 스킨 선택 (홈 화면 스킨 버튼) -->
+<div class="overlay" id="skins">
+  <div class="panel help-panel">
+    <div class="help-title">ORB SKINS</div>
+    <div class="skins-desc" id="skins-desc"></div>
+    <div class="skin-grid" id="skin-grid"></div>
+    <button class="btn small" id="btn-skins-close"></button>
   </div>
 </div>
 
@@ -732,6 +769,11 @@ const L = {
     overHint: '화면을 탭해도 바로 재시작됩니다',
     tutNext: '탭하여 계속 ▸',
     close: '닫기',
+    skins: '스킨', skinTitle: 'ORB SKINS', skinDesc: '최고 기록을 올리면 새 오브가 열립니다',
+    skinReq: n => '최고 ' + n.toLocaleString() + '점', skinOn: '장착 중',
+    skinNew: n => '새 스킨 해금 · ' + n, skinEquip: '장착',
+    skinNext: (n, pts) => '다음 스킨 <b>' + n + '</b> · 최고 ' + pts.toLocaleString() + '점',
+    skinName: { nova:'노바', ember:'엠버', aurora:'오로라', violet:'바이올렛', solar:'솔라', prism:'프리즘' },
     fbLbl: '피드백', privacyLbl: '개인정보처리방침',
     resume: '계속하기', pauseHint: '탭하여 재개',
     msName: { rush:'스파크 러시', bh:'블랙홀', fever:'슈퍼노바 피버', dual:'듀얼 오빗', comet:'혜성' },
@@ -791,6 +833,11 @@ const L = {
     overHint: 'Tap anywhere to retry instantly',
     tutNext: 'Tap to continue ▸',
     close: 'CLOSE',
+    skins: 'SKINS', skinTitle: 'ORB SKINS', skinDesc: 'Raise your best score to unlock new orbs',
+    skinReq: n => 'Best ' + n.toLocaleString(), skinOn: 'EQUIPPED',
+    skinNew: n => 'New skin unlocked · ' + n, skinEquip: 'EQUIP',
+    skinNext: (n, pts) => 'Next skin <b>' + n + '</b> at best ' + pts.toLocaleString(),
+    skinName: { nova:'Nova', ember:'Ember', aurora:'Aurora', violet:'Violet', solar:'Solar', prism:'Prism' },
     fbLbl: 'Feedback', privacyLbl: 'Privacy Policy',
     resume: 'RESUME', pauseHint: 'Tap to resume',
     msName: { rush:'Spark Rush', bh:'Black Hole', fever:'Supernova Fever', dual:'Dual Orbit', comet:'Comet' },
@@ -875,6 +922,10 @@ function applyLang(){
   if ($('guide-msg')) $('guide-msg').textContent = FINE_POINTER ? d.guideTapKey : d.guideTap;
   if ($('board-title')) $('board-title').textContent = d.boardTitle;
   if ($('btn-board-close')) $('btn-board-close').textContent = d.close;
+  $('lbl-skins').textContent = d.skins;
+  $('btn-skins-close').textContent = d.close;
+  $('skins-desc').textContent = d.skinDesc;
+  renderSkins();
   if ($('nick-title')) $('nick-title').textContent = d.nickTitle;
   if ($('nick-desc')) $('nick-desc').textContent = d.nickDesc;
   if ($('nick-input')) $('nick-input').placeholder = d.nickPlaceholder;
@@ -1715,7 +1766,7 @@ function die(spike){
   S.mode = 'dying'; S.dyingT = 0;
   $('btn-pause').classList.remove('show');
   const { x: px, y: py } = pPos();
-  burst(px, py, '125,249,255', 46, 320);
+  burst(px, py, skinCols(curSkin()).rgb, 46, 320);
   burst(px, py, '255,45,120', 30, 220);
   ripple(px, py, '255,45,120', 160);
   shake(16, 0.55);
@@ -1725,6 +1776,7 @@ function die(spike){
   if (navigator.vibrate) { try { navigator.vibrate(80); } catch(e){} }
 }
 
+let overUnlock = null; // 게임오버 화면에 안내 중인 새 스킨
 function showGameOver(){
   S.mode = 'over'; S.overLock = 0.6;
   const isRecord = S.score > S.best;
@@ -1734,11 +1786,28 @@ function showGameOver(){
     level: S.level,
     new_record: isRecord,
   });
+  const prevBest = S.best;
   if (isRecord){ S.best = S.score; saveBest(S.best); }
+  // T-48: 이번 판으로 새로 열린 스킨 (여러 개면 가장 높은 것)
+  const fresh = SKINS.filter(k => !skinUnlocked(k, prevBest) && skinUnlocked(k, S.best));
+  const ub = $('over-unlock');
+  overUnlock = fresh.length ? fresh[fresh.length - 1] : null;
+  ub.classList.toggle('show', !!overUnlock); ub.classList.remove('equipped');
+  if (overUnlock){
+    for (const k of fresh) track('skin_unlock', { skin: k.id, score: S.score });
+    $('over-unlock-lbl').textContent = L[lang].skinNew(L[lang].skinName[overUnlock.id]) + ' · ' + L[lang].skinEquip;
+    $('unlock-dot').style.background = skinCss(overUnlock);
+    $('unlock-dot').style.boxShadow = skinGlow(overUnlock);
+  }
+  renderSkins();
   $('final-score').textContent = S.score;
   $('final-best').textContent = 'BEST ' + S.best;
   $('new-record').classList.toggle('show', isRecord);
-  { const og = document.getElementById('over-goal'); if (og) og.innerHTML = goalHTML(S.score); }
+  { const og = document.getElementById('over-goal');
+    if (og){
+      const nx = SKINS.find(k => !skinUnlocked(k));
+      og.innerHTML = goalHTML(S.score) + (nx && !overUnlock ? '<div class="skin-next">' + L[lang].skinNext(L[lang].skinName[nx.id], nx.req) + '</div>' : '');
+    } }
   $('hud').classList.remove('show');
   $('over').classList.add('show');
   if (isRecord) setTimeout(sndRecord, 350); else sndGameOver();
@@ -2453,13 +2522,14 @@ function render(){
   // 플레이어 잔상 (트레일)
   if (!dying){
     ctx.globalCompositeOperation = 'lighter';
+    const trailRgb = skinCols(curSkin()).rgb;
     for (let i = 0; i < trail.length; i++){
       const t = trail[i];
       if (t.life <= 0) continue;
       const k = i / trail.length;
       ctx.beginPath();
       ctx.arc(t.x, t.y, P.r * k * 0.85, 0, TAU);
-      ctx.fillStyle = 'rgba(125,249,255,' + (0.16 * k).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(' + trailRgb + ',' + (0.16 * k).toFixed(3) + ')';
       ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -2779,8 +2849,65 @@ function drawBlackHole(){
 }
 
 // 플레이어: 유선형 노즈 + 그라디언트 오브 + 회전 새틀라이트
+// ---------- T-48 오브 스킨 (최고 기록으로 해금) ----------
+// hi: 하이라이트, mid: 중간, lo: 가장자리, rgb: 글로우·잔상 색
+const SKINS = [
+  { id: 'nova',   req: 0,     hi: '#aefcff', lo: '#3ec9de', rgb: '125,249,255' },
+  { id: 'ember',  req: 3000,  hi: '#ffd6a8', lo: '#ff6a2b', rgb: '255,140,70' },
+  { id: 'aurora', req: 8000,  hi: '#c8ffd9', lo: '#2fd47e', rgb: '90,255,160' },
+  { id: 'violet', req: 12000, hi: '#e3cbff', lo: '#8a4dff', rgb: '178,107,255' },
+  { id: 'solar',  req: 19000, hi: '#fff3b8', lo: '#f0a81c', rgb: '255,209,102' },
+  { id: 'prism',  req: 30000, prism: true },
+];
+let skinId = (() => { try { return localStorage.getItem('revolv_skin') || 'nova'; } catch(e){ return 'nova'; } })();
+function skinUnlocked(sk, best){ return (best === undefined ? S.best : best) >= sk.req; }
+function curSkin(){
+  const sk = SKINS.find(k => k.id === skinId);
+  return (sk && skinUnlocked(sk)) ? sk : SKINS[0];
+}
+// 프리즘은 시간에 따라 색상이 순환
+function skinCols(sk){
+  if (!sk.prism) return sk;
+  const h = (performance.now() / 18) % 360;
+  const c = hslRgb(h, 1, 0.62);
+  return { hi: 'hsl(' + h + ',100%,86%)', lo: 'hsl(' + ((h + 40) % 360) + ',95%,55%)', rgb: c };
+}
+function hslRgb(h, s, l){
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return f(0) + ',' + f(8) + ',' + f(4);
+}
+function skinCss(sk){
+  if (sk.prism) return 'conic-gradient(from 0deg,#ff6b6b,#ffd166,#5aff9f,#7df9ff,#b26bff,#ff6b6b)';
+  return 'radial-gradient(circle at 35% 35%,#fff 0,' + sk.hi + ' 40%,' + sk.lo + ' 100%)';
+}
+function skinGlow(sk){ return '0 0 12px rgba(' + (sk.prism ? '255,255,255' : sk.rgb) + ',.7)'; }
+function setSkin(id){
+  skinId = id;
+  try { localStorage.setItem('revolv_skin', id); } catch(e){}
+  track('skin_select', { skin: id });
+  renderSkins();
+}
+function renderSkins(){
+  const d = L[lang], grid = $('skin-grid');
+  if (!grid) return;
+  const cur = curSkin();
+  grid.innerHTML = '';
+  for (const sk of SKINS){
+    const open = skinUnlocked(sk);
+    const b = document.createElement('button');
+    b.className = 'skin-cell' + (open ? '' : ' locked') + (sk === cur ? ' on' : '');
+    b.innerHTML = '<span class="skin-orb" style="background:' + (open ? skinCss(sk) : 'radial-gradient(circle at 35% 35%,#4a4866,#1c1a33)') + ';box-shadow:' + (open ? skinGlow(sk) : 'none') + '"></span>' +
+      '<span>' + d.skinName[sk.id] + '</span><span class="sub">' + (sk === cur ? d.skinOn : open ? '' : d.skinReq(sk.req)) + '</span>';
+    if (open) b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sndClick(); setSkin(sk.id); });
+    grid.appendChild(b);
+  }
+  for (const id of ['skin-dot']){ const el = $(id); el.style.background = skinCss(cur); el.style.boxShadow = skinGlow(cur); }
+}
+
 function drawPlayer(x, y){
   const t = performance.now() / 1000;
+  const sk = skinCols(curSkin()), glow = 'rgb(' + sk.rgb + ')';
   const dir = P.angle + P.dir * Math.PI / 2; // 진행 방향 (궤도 접선)
   ctx.save();
   ctx.translate(x, y);
@@ -2792,20 +2919,20 @@ function drawPlayer(x, y){
   ctx.quadraticCurveTo(1, 6, -P.r * 0.7, 0);
   ctx.quadraticCurveTo(1, -6, P.r + 8, 0);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(125,249,255,.35)';
-  ctx.shadowColor = '#7df9ff';
+  ctx.fillStyle = 'rgba(' + sk.rgb + ',.35)';
+  ctx.shadowColor = glow;
   ctx.shadowBlur = 14;
   ctx.fill();
   ctx.restore();
   // 본체: 입체감 있는 라디얼 그라디언트 오브
   const g = ctx.createRadialGradient(-P.r * 0.3, -P.r * 0.3, 1, 0, 0, P.r);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, '#aefcff');
-  g.addColorStop(1, '#3ec9de');
+  g.addColorStop(0.45, sk.hi);
+  g.addColorStop(1, sk.lo);
   ctx.beginPath();
   ctx.arc(0, 0, P.r, 0, TAU);
   ctx.fillStyle = g;
-  ctx.shadowColor = '#7df9ff';
+  ctx.shadowColor = glow;
   ctx.shadowBlur = 22;
   ctx.fill();
   ctx.shadowBlur = 0;
@@ -2815,7 +2942,7 @@ function drawPlayer(x, y){
     ctx.beginPath();
     ctx.arc(Math.cos(a) * (P.r + 5.5), Math.sin(a) * (P.r + 5.5), 1.7, 0, TAU);
     ctx.fillStyle = 'rgba(232,246,255,.9)';
-    ctx.shadowColor = '#7df9ff';
+    ctx.shadowColor = glow;
     ctx.shadowBlur = 6;
     ctx.fill();
   }
@@ -2953,6 +3080,7 @@ function loop(now){
 // ---------- 입력 ----------
 function primaryAction(){
   if (counting) return; // 카운트다운 중 입력 무시
+  if ($('skins').classList.contains('show')) return; // 스킨 화면에서 키 입력으로 시작 방지
   if (userPaused){ resumeGame(); return; } // 일시정지 중 탭 = 재개
   if (S.paused){
     if (tutMode !== 'card') tutNext(); // 이벤트 안내는 SKIP 버튼으로만 닫힘
@@ -3065,6 +3193,27 @@ $('btn-guide-skip').addEventListener('pointerdown', e => {
 $('btn-save-rank').addEventListener('pointerdown', e => {
   e.stopPropagation(); e.preventDefault();
   openNick();
+});
+// T-48 스킨 페이지 열기/닫기 + 게임오버 화면의 새 스킨 장착
+$('btn-skins-open').addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  audioCtx(); sndClick(); renderSkins();
+  $('skins').classList.add('show');
+});
+$('btn-skins-close').addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  sndClick(); $('skins').classList.remove('show');
+});
+$('skins').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (e.target === $('skins')) $('skins').classList.remove('show');
+});
+$('over-unlock').addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  if (!overUnlock) return;
+  audioCtx(); sndClick(); setSkin(overUnlock.id);
+  $('over-unlock-lbl').textContent = L[lang].skinName[overUnlock.id] + ' · ' + L[lang].skinOn;
+  $('over-unlock').classList.add('equipped');
 });
 // 도움말 페이지 열기/닫기 (홈 화면 ? 버튼)
 $('btn-help-open').addEventListener('pointerdown', e => {
