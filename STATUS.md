@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-12-02 (28차) | 갱신 주체: PM (CrazyGames 반려 대응 1차: T-44·T-45·T-46)
+> 최종 갱신: 2026-12-06 (29차) | 갱신 주체: PM (CrazyGames 반려 대응 2차: T-43·T-47 → PR #3 리뷰 대기)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -95,6 +95,10 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-40 | CrazyGames·Newgrounds 제출 | CrazyGames: 8/2 제출 → **8/5 반려**(사유: "The overall quality of the game does not yet meet the expectations of our platform" — 품질 가이드라인 미달. 버그/저작권/연동 문제가 아닌 품질 판정). Newgrounds: 8/2 즉시 공개 완료 → https://www.newgrounds.com/portal/view/1045030 . 프리뷰 영상 2종은 PM이 Playwright로 제작(`portal/preview/`). 상세는 하단 T-40 상세 참조 |
 | T-41 | keepalive 워크플로 60일 자동 비활성화 대응 | 10/2 이후 워크플로 정지(GitHub 정책: 공개 저장소 60일 무커밋 시 schedule 비활성화) → Supabase 재pause(**10/6 pause 확인 메일**, 약 8주 리더보드 불통 — 사전 경고 메일 다수 수신했으나 미확인). 11/30 Wan님 restore + 워크플로 Enable. `repo-keepalive` job(45일 무커밋 시 `[skip ci]` 하트비트 커밋) 추가, ping 실패 원인 로깅 보강. PR #1 머지 후 main에서 수동 실행 성공(run #65) 확인 |
 | T-42 | 아이패드 작업 체계 전환 | PROJECT_NOTE.md '작업 환경' 섹션(클라우드 세션 → PR → 아이패드 머지 → 자동 배포, itch 아이패드 업로드 절차), NEW_CHAT_STARTER_PROMPT.txt 재작성, `revolv-itch.zip` 현재 빌드로 재생성. PR #1 머지. itch 게시본에 RANK 버튼·리더보드 조회 정상 확인(11/30, Wan님) |
+| T-44 | 숫자 가독성 | 숫자(0~9)만 Oxanium 서브셋 폰트로 대체(Orbitron 사선 0 제거). PR #2 머지, Netlify·itch 배포 및 Wan님 실기기 확인(12/2~12/6) |
+| T-45 | 플레이 중 온보딩 | 정지 카드 3장 → 첫 판 스파이크 앞 감속·정지 + 탭 유도 + SKIP, 스킬은 첫 충전 말풍선. PR #2 머지, 배포·실기기 확인 |
+| T-46 | 첫 게임오버 흐름 | 자동 닉네임 팝업 제거 → 결과 화면 내 랭킹 등록 버튼. PR #2 머지, 배포·실기기 확인 |
+| T-50 | itch.io 업로드 자동화 | butler + itch API 키(클라우드 환경 Network secret). `scripts/itch-push.sh`. 12/6 첫 push(html5 채널) 후 Wan님이 브라우저 실행 지정·기존 업로드 삭제 완료. 이후 "itch 반영해줘" 한마디로 업로드 |
 
 ## 🔶 진행중
 | ID | 작업 | 담당 | 다음 행동 |
@@ -102,9 +106,6 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 | T-31 | r/LetsPlayMyGame 리포스트 생존 확인 | 홍보팀 | 7/11 게시, 추후 확인 |
 | T-32 | 카카오톡 지인 유입 간접 확인 | 홍보팀 | 지인에게 별점/댓글 요청 (귀속불가 채널 유일 확인수단) |
 | T-18 | Reddit 카르마 빌드업 | 홍보팀 | 진행중 |
-| T-44 | 숫자 가독성 | PM | 숫자(0~9)만 Oxanium 서브셋 폰트로 대체(Orbitron의 사선 0 제거), DOM·캔버스·공유이미지 모두 적용. **PR #2 머지 대기** |
-| T-45 | 플레이 중 온보딩 | PM | 게임 정지 텍스트 카드 3장 제거 → 첫 판에 실제 스파이크 앞에서 오브 감속·정지 + '탭해서 방향 전환!' + SKIP(키보드 기기는 'TAP / SPACE'). 스킬은 첫 충전 시 버튼 옆 말풍선(게임 정지 없음). **PR #2 머지 대기** |
-| T-46 | 첫 게임오버 흐름 | PM | 결과를 가리던 자동 닉네임 팝업 제거 → 결과 화면 안 '세계 랭킹에 등록' 버튼(닉네임 있으면 숨김, 자동 제출 유지). **PR #2 머지 대기** |
 
 > **T-33 상세**: 원인은 전역 `pointerdown` 리스너가 `.btn`/`.skill` 클래스만 예외 처리하고 SHARE/COPY 버튼의 실제 클래스(`.share-btn`)는 누락 — 버튼 탭 시 `click` 핸들러(공유 로직)보다 `pointerdown`이 먼저 발동해 게임오버 화면의 재시작 로직(`primaryAction`)이 실행됨. `.share-btn`을 예외 목록에 추가해 해결. `shareScore`/`copyToClipboard` 자체 로직은 기존부터 정상이었음.
 
@@ -143,8 +144,8 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 |---|---|---|
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
-| T-43 | 🅿1 플레이 화면 비주얼 강화 | CrazyGames 반려 대응 핵심. 얇은 링+점 몇 개뿐인 빈 화면 → 코어 발광/애니메이션, 링 두께·글로우·눈금, 성운 배경, 아이템·파티클 확대, 수집/충돌 피드백 강화. 가이드라인 "Graphics should be of high quality / attractive visuals" |
-| T-47 | 🅿2 초반 페이싱 | 첫 이벤트 5,000점(자동플레이 기준 1분+)까지 같은 화면 반복 → 첫 이벤트를 앞당기고 60초 내 변화 2~3회, HUD에 다음 목표 진행 바. 가이드라인 "well-paced / no repetitive tasks / clear goals" |
+| T-43 | 🔄 PR #3 리뷰 대기 · 플레이 화면 비주얼 강화 | 시안 비교 후 확정(B 배경 + A 코어 + 배경에 묻힌 원경 행성): 드리프트 성운 4겹, 외곽 궤도 3겹+위성, 우상단 반투명 원경 행성(천천히 회전·드리프트), 메인 링 글로우 밴드+회전 눈금 48개, 중앙 에너지 코어(역회전 강착 아크 3개+맥동). 머지·실기기 확인 후 완료 처리 |
+| T-47 | 🔄 PR #3 리뷰 대기 · 초반 페이싱 | 1,000점 '스파크 러시'(6초간 스파크 4개) 신설, 첫 블랙홀 5,000→3,000점(러시 종료 후 발동), 이후 5,000 간격(피버 8,000·블랙홀 13,000…). HUD 점수 아래 다음 목표 진행 바(이름·남은 점수, 80% 이상 강조). 오토플레이 측정: 러시 ~26초, 3,000점 ~40초 (기존 첫 이벤트 1분+). 도움말·마일스톤 배너 문구 동기화 |
 | T-48 | 🅿3 메타 진행 | 마일스톤 달성으로 오브 스킨 해금 또는 미션 — 재방문 동기. 가이드라인 "clear goals" |
 | T-49 | 🅿3 CrazyGames 재제출 준비 | SDK 연동 필요 여부(Technical/Advertisement 요구사항) 확인, 커버·영상 재제작, 재제출 |
 
