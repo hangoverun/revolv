@@ -1,5 +1,5 @@
 # REVOLV 프로젝트 현황판 (STATUS.md)
-> 최종 갱신: 2026-12-14 (33차) | 갱신 주체: PM (T-49 요구사항 확인·기술 보완, T-51 데일리 미션 — 커버·영상 후 PR 예정)
+> 최종 갱신: 2026-12-14 (33차) | 갱신 주체: PM (T-49 재제출 패키지·T-51 데일리 미션 → PR 리뷰 대기)
 > 규칙: 모든 작업 상태는 이 파일이 기준. "완료" = 코드 작성 + push + 배포 확인까지 끝난 상태.
 
 ## 🚨 장애 발생·복구 (8/2) — Supabase 프로젝트 일시정지로 리더보드 3일 이상 마비
@@ -147,7 +147,7 @@ itch 태그는 이미 9개(arcade/hyper-casual/one-button/score-attack 등)로 �
 |---|---|---|
 | T-19-2 | Instagram 5번째 피드 | 챌린지 반응 기반 소재 기획 + 공유 버튼 정상화(T-33/T-34) 언급 반영 |
 | T-27 | Long-form devlog (BGM원리/난이도삼질기) | 다음 업데이트 확정 시 PM 작성 |
-| T-49 | 🔄 진행 중 · CrazyGames 재제출 준비 | 12/14 요구사항 원문 확인(Introduction·Technical·Basic Launch Guide): **Basic Launch는 SDK 불필요**(Full Launch 선정 시 필수), 11/23 이후 출시작은 평균 플레이시간·D1 리텐션·1분 전환율·**썸네일 CTR** 4개 지표로 평가. 기술 요건 점검 결과 미충족 2건 수정(브랜치): iOS AudioContext interrupted 재개, 새 플레이어 개인정보 안내 문구(막지 않는 형태, 홈·닉네임 창). 남은 일: 커버(초점 1개+굵은 타이틀)·15~20초 프리뷰 영상, 포털 빌드, 재제출 |
+| T-49 | 🔄 PR 리뷰 대기 · CrazyGames 재제출 준비 | 12/14 요구사항 원문 확인(Introduction·Technical·Basic Launch Guide): **Basic Launch는 SDK 불필요**(Full Launch 선정 시 필수), 11/23 이후 출시작은 평균 플레이시간·D1 리텐션·1분 전환율·**썸네일 CTR** 4개 지표로 평가. 기술 요건 점검 결과 미충족 2건 수정(브랜치): iOS AudioContext interrupted 재개, 새 플레이어 개인정보 안내 문구(막지 않는 형태, 홈·닉네임 창). 재제출 패키지 완성: 커버 3종 새로 제작(`portal/cover.html`, 굵은 타이틀+오브·스파크·스파이크), 프리뷰 영상 2종(18.5초, 커버 오프닝→러시·블랙홀·피버·듀얼/혜성, 스킨 4종, `record_preview.js`+`make_preview.sh`), 포털 빌드·zip 재생성, `test_portal.js` 최신화 15/15 통과, 제출 문구 갱신(`PORTAL_SUBMISSION.md` 5-0). 남은 일: 머지 후 Wan님이 개발자 포털에서 재제출 |
 | T-51 | 🔄 브랜치 작업 완료 · 데일리 미션 | D1 리텐션 대응. 날짜 시드로 하루 고정 미션 3개(쉬움·보통·어려움 풀), 하루 누적/최고치 진행, 전부 완료한 날 수로 미션 전용 스킨 해금(루나 3일·네뷸라 7일), 연속일 표시. 홈 '미션 n/3' 버튼, 게임오버 '오늘의 미션 n/3', 플레이 중 '미션 완료!' 알림. GA4 daily_mission_complete / daily_all_complete. 오버레이 열기/닫기를 click으로 바꿔 아래 버튼이 눌리던 고스트 클릭 수정 |
 
 ## 🚫 종결/보류
