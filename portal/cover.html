@@ -1,0 +1,128 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- CrazyGames 커버 렌더러 (T-49). Playwright로 ?w=1920&h=1080 등 크기별 캡처.
+     Basic Launch 가이드: 초점 1개 + 굵은 타이틀, 장르가 한눈에, 타이틀 외 문구·테두리·로고 금지 -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#05040f}canvas{display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const c = cv.getContext('2d');
+const TAU = Math.PI * 2, M = Math.min(W, H);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function glow(x, y, r, rgb, a){
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+}
+function draw(){
+  // 배경
+  const bg = c.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.75);
+  bg.addColorStop(0, '#16123a'); bg.addColorStop(1, '#05040f');
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'lighter';
+  glow(W * 0.22, H * 0.25, M * 0.75, '150,60,255', 0.22);
+  glow(W * 0.82, H * 0.78, M * 0.8, '30,180,255', 0.18);
+  glow(W * 0.75, H * 0.12, M * 0.45, '255,60,170', 0.10);
+  for (let i = 0; i < 260 * W * H / 2e6; i++){
+    const x = rnd() * W, y = rnd() * H, r = rnd() * 1.6 * M / 1080 + 0.3;
+    c.fillStyle = `rgba(220,230,255,${0.25 + rnd() * 0.6})`;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+
+  const CX = W / 2, CY = H / 2, R = M * 0.38, k = M / 1080;
+  // 바깥 장식 궤도
+  for (const [f, a] of [[1.3, .10], [1.62, .06]]){
+    c.beginPath(); c.arc(CX, CY, R * f, 0, TAU);
+    c.strokeStyle = `rgba(150,160,255,${a})`; c.lineWidth = 2 * k; c.stroke();
+  }
+  // 메인 궤도: 굵은 글로우 링
+  c.save();
+  c.shadowColor = 'rgba(125,249,255,.9)'; c.shadowBlur = 40 * k;
+  c.beginPath(); c.arc(CX, CY, R, 0, TAU);
+  c.strokeStyle = 'rgba(140,200,255,.95)'; c.lineWidth = 7 * k; c.stroke();
+  c.restore();
+  c.beginPath(); c.arc(CX, CY, R, 0, TAU);
+  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2 * k; c.stroke();
+
+  // 아이템 배치 (각도: 0=오른쪽, 시계방향)
+  const at = a => [CX + Math.cos(a) * R, CY + Math.sin(a) * R];
+  const spark = (a, s) => {
+    const [x, y] = at(a); s *= k;
+    c.save(); c.translate(x, y);
+    glow(0, 0, s * 3.2, '255,209,102', 0.5);
+    c.rotate(0.45);
+    const g = c.createLinearGradient(0, -s, 0, s);
+    g.addColorStop(0, '#fff6dc'); g.addColorStop(.5, '#ffd166'); g.addColorStop(1, '#ff9f43');
+    c.beginPath(); c.moveTo(0, -s * 1.25); c.lineTo(s * 0.75, 0); c.lineTo(0, s * 1.25); c.lineTo(-s * 0.75, 0); c.closePath();
+    c.fillStyle = g; c.shadowColor = '#ffd166'; c.shadowBlur = 20 * k; c.fill();
+    c.restore();
+  };
+  const spike = (a, s) => {
+    const [x, y] = at(a); s *= k;
+    c.save(); c.translate(x, y);
+    glow(0, 0, s * 2.6, '255,45,120', 0.45);
+    c.fillStyle = '#ff2d78'; c.shadowColor = '#ff2d78'; c.shadowBlur = 18 * k;
+    for (let i = 0; i < 8; i++){
+      c.save(); c.rotate(i * TAU / 8 + 0.2);
+      c.beginPath(); c.moveTo(0, -s * 0.18); c.lineTo(s, 0); c.lineTo(0, s * 0.18); c.closePath(); c.fill();
+      c.restore();
+    }
+    c.shadowBlur = 0;
+    c.beginPath(); c.arc(0, 0, s * 0.42, 0, TAU); c.fillStyle = '#2a0716'; c.fill();
+    c.lineWidth = 3 * k; c.strokeStyle = '#ff78aa'; c.stroke();
+    c.beginPath(); c.arc(0, 0, s * 0.17, 0, TAU); c.fillStyle = '#ff5a96'; c.fill();
+    c.restore();
+  };
+  spark(-2.55, 26); spark(-1.95, 26); spark(2.75, 26);
+  spike(-0.95, 34); spike(1.85, 30);
+
+  // 오브 + 궤도를 따라 남는 혜성 꼬리 (초점)
+  const oa = 0.62, [ox, oy] = at(oa);
+  for (let i = 0; i < 60; i++){
+    const t = i / 60, a = oa - (1 - t) * 1.25;
+    const [x, y] = at(a);
+    c.globalCompositeOperation = 'lighter';
+    c.beginPath(); c.arc(x, y, (6 + 32 * t) * k, 0, TAU);
+    c.fillStyle = `rgba(125,249,255,${0.05 + 0.14 * t})`; c.fill();
+  }
+  c.globalCompositeOperation = 'lighter';
+  glow(ox, oy, 240 * k, '125,249,255', 0.6);
+  c.globalCompositeOperation = 'source-over';
+  const pr = 46 * k;
+  const g = c.createRadialGradient(ox - pr * .3, oy - pr * .3, 1, ox, oy, pr);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#aefcff'); g.addColorStop(1, '#3ec9de');
+  c.save(); c.shadowColor = '#7df9ff'; c.shadowBlur = 50 * k;
+  c.beginPath(); c.arc(ox, oy, pr, 0, TAU); c.fillStyle = g; c.fill(); c.restore();
+  for (let i = 0; i < 3; i++){
+    const a = 0.9 + i * TAU / 3;
+    c.beginPath(); c.arc(ox + Math.cos(a) * pr * 1.5, oy + Math.sin(a) * pr * 1.5, 7 * k, 0, TAU);
+    c.fillStyle = '#e8f6ff'; c.fill();
+  }
+
+  // 타이틀: 굵고 크게 (작은 썸네일에서도 읽히도록)
+  // 링 안쪽 폭의 78%에 맞춰 글자 크기 결정
+  const txt = 'REVOLV';
+  const widthAt = f => { c.font = `900 ${f}px Orbitron`; return [...txt].reduce((s, ch) => s + c.measureText(ch).width, 0) + f * 0.08 * (txt.length - 1); };
+  const fs = 100 * (R * 2 * 0.78) / widthAt(100);
+  c.font = `900 ${fs}px Orbitron`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const sp = fs * 0.08, tw = widthAt(fs);
+  let x = CX - tw / 2;
+  for (const ch of txt){
+    const w = c.measureText(ch).width;
+    c.save();
+    c.shadowColor = 'rgba(125,249,255,.95)'; c.shadowBlur = 36 * k;
+    c.fillStyle = '#ffffff'; c.fillText(ch, x + w / 2, CY);
+    c.shadowColor = 'rgba(178,107,255,.8)'; c.shadowBlur = 80 * k; c.fillText(ch, x + w / 2, CY);
+    c.restore();
+    x += w + sp;
+  }
+  document.title = 'ready';
+}
+document.fonts.load('900 40px Orbitron').then(draw, draw);
+</script></body></html>

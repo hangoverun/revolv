@@ -21,13 +21,16 @@ function check(name, ok, detail = '') {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const browser = await chromium.launch();
 
   // ---------- 데스크톱 ----------
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // 첫 판 온보딩 가이드(T-45)는 스파이크 앞에서 탭을 기다리므로, 방치 → 게임오버 검증을 위해 건너뜀
+  await ctx.addInitScript(() => { localStorage.setItem('revolv_tut1', '1'); });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  // ERR_TUNNEL_CONNECTION_FAILED: 테스트 환경 네트워크가 GA4 호스트를 막아서 나는 오류 (게임 문제 아님)
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_TUNNEL_CONNECTION_FAILED')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
 
   await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
@@ -83,8 +86,11 @@ function check(name, ok, detail = '') {
     check('최종 점수 표시됨', !!finalScore, 'score=' + finalScore);
   }
 
-  // 첫 게임오버 시 자동으로 뜨는 닉네임 등록 오버레이 → "나중에 하기"로 닫기
-  await page.waitForTimeout(1600);   // openNick 은 게임오버 900ms 뒤에 실행됨
+  // 닉네임이 없으면 결과 화면의 '랭킹 등록' 버튼(T-46) → 닉네임 오버레이 → "나중에 하기"로 닫기
+  await page.waitForTimeout(800);
+  const saveBtn = page.locator('#btn-save-rank');
+  if (await saveBtn.isVisible().catch(() => false)) await saveBtn.click();
+  await page.waitForTimeout(400);
   const nickOverlay = page.locator('#nick.show');
   const nickAppeared = await nickOverlay.isVisible().catch(() => false);
   if (nickAppeared) {

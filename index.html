@@ -292,6 +292,24 @@ body{
 }
 .skill.spotlight .ic{filter:drop-shadow(0 0 6px currentColor)}
 
+/* ---------- T-51 데일리 미션 ---------- */
+#daily{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
+.daily-list{margin-top:16px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.daily-row{padding:11px 13px;border-radius:12px;border:1px solid rgba(232,230,255,.12);background:rgba(5,4,15,.35)}
+.daily-row.done{border-color:rgba(125,249,255,.5);box-shadow:0 0 12px rgba(125,249,255,.18)}
+.daily-top{display:flex;align-items:center;gap:9px;font-size:13px;color:rgba(232,230,255,.9)}
+.daily-chk{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(232,230,255,.35);
+  display:grid;place-items:center;font-size:11px;color:#05040f}
+.daily-row.done .daily-chk{background:var(--cyan);border-color:var(--cyan)}
+.daily-txt{flex:1}
+.daily-num{flex:none;font-family:var(--font-d);font-size:11px;color:rgba(232,230,255,.55)}
+.daily-bar{margin-top:8px;height:4px;border-radius:2px;background:rgba(232,230,255,.1);overflow:hidden}
+.daily-bar i{display:block;height:100%;background:linear-gradient(90deg,#7df9ff,#b26bff)}
+.daily-reward{margin-top:14px;font-size:12px;color:rgba(232,230,255,.65)}
+.daily-reward b{color:#fff}
+.share-btn.daily-mini{margin:12px auto 0;padding:8px 16px;font-size:11px}
+.share-btn.daily-mini.all{border-color:var(--cyan);box-shadow:0 0 12px rgba(125,249,255,.3)}
+
 /* ---------- T-48 오브 스킨 ---------- */
 #skins{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
 .skins-desc{margin-top:8px;font-size:12px;color:rgba(232,230,255,.6)}
@@ -374,6 +392,9 @@ body{
 
 /* ---------- 언어 선택 버튼 ---------- */
 .lang-row{margin-top:20px;display:flex;gap:10px}
+/* 새 플레이어 개인정보 안내 (CrazyGames User Consent: 막지 않는 간단한 안내) */
+.privacy-note{margin-top:14px;max-width:300px;font-size:10px;line-height:1.6;color:rgba(232,230,255,.38)}
+.privacy-note a{color:rgba(125,249,255,.75);white-space:nowrap}
 .lang-btn{
   padding:7px 18px;border-radius:999px;
   border:1px solid rgba(232,230,255,.25);background:rgba(18,16,46,.6);
@@ -575,9 +596,11 @@ body{
       <button class="lang-btn" id="lang-ko">한국어</button>
     </div>
     <div class="share-row" style="margin-top:16px">
+      <button class="share-btn" id="btn-daily-open"><span class="share-ic">📅</span><span id="lbl-daily"></span></button>
       <button class="share-btn" id="btn-rank-open"><span class="share-ic">🏆</span><span id="lbl-rank"></span></button>
       <button class="share-btn" id="btn-skins-open"><span class="skin-dot" id="skin-dot"></span><span id="lbl-skins"></span></button>
     </div>
+    <div class="privacy-note" id="privacy-note"></div>
   </div>
 </div>
 
@@ -591,6 +614,7 @@ body{
     <button class="share-btn over-save" id="btn-save-rank"><span class="share-ic">🏆</span><span id="lbl-save-rank"></span></button>
     <button class="share-btn skin-unlock" id="over-unlock"><span class="skin-dot" id="unlock-dot"></span><span id="over-unlock-lbl"></span></button>
     <div class="next-goal" id="over-goal"></div>
+    <button class="share-btn daily-mini" id="btn-daily-over"><span class="share-ic">📅</span><span id="lbl-daily-over"></span></button>
     <button class="btn restart" id="btn-restart">RETRY</button>
     <div class="share-row">
       <button class="share-btn" id="btn-share"><span class="share-ic">↗</span><span id="lbl-share"></span></button>
@@ -629,6 +653,7 @@ body{
     <input type="text" id="nick-input" class="nick-input" maxlength="12" autocomplete="off" spellcheck="false" />
     <button class="btn" id="btn-nick-save" style="margin-top:24px">SAVE</button>
     <div class="hint" id="btn-nick-skip" style="margin-top:16px;cursor:pointer;text-decoration:underline"></div>
+    <div class="privacy-note" id="nick-privacy"></div>
   </div>
 </div>
 
@@ -640,6 +665,17 @@ body{
     <div class="tut-body" id="tut-body"></div>
     <div class="tut-next" id="tut-next"></div>
     <button class="btn small tut-skip" id="btn-tut-skip">SKIP ▸</button>
+  </div>
+</div>
+
+<!-- T-51: 데일리 미션 (홈/게임오버 화면 미션 버튼) -->
+<div class="overlay" id="daily">
+  <div class="panel help-panel">
+    <div class="help-title">DAILY MISSIONS</div>
+    <div class="skins-desc" id="daily-sub"></div>
+    <div class="daily-list" id="daily-list"></div>
+    <div class="daily-reward" id="daily-reward"></div>
+    <button class="btn small" id="btn-daily-close"></button>
   </div>
 </div>
 
@@ -726,7 +762,7 @@ if (window.visualViewport){
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 // 문서 자체의 터치 스크롤 차단 (도움말·리더보드 목록·스킨 화면 내부 스크롤은 예외 허용)
 document.addEventListener('touchmove', e => {
-  if (e.target && e.target.closest && e.target.closest('#help, #board-list, #skins')) return;
+  if (e.target && e.target.closest && e.target.closest('#help, #board-list, #skins, #daily')) return;
   e.preventDefault();
 }, { passive: false });
 
@@ -774,8 +810,28 @@ const L = {
     skinReq: n => '최고 ' + n.toLocaleString() + '점', skinOn: '장착 중',
     skinNew: n => '새 스킨 해금 · ' + n, skinEquip: '장착',
     skinNext: (n, pts) => '다음 스킨 <b>' + n + '</b> · 최고 ' + pts.toLocaleString() + '점',
-    skinName: { nova:'노바', ember:'엠버', aurora:'오로라', violet:'바이올렛', solar:'솔라', prism:'프리즘' },
+    daily: '미션', dailyTitle: 'DAILY MISSIONS',
+    dailySub: s => '매일 자정에 새 미션' + (s > 1 ? ' · 연속 ' + s + '일 🔥' : ''),
+    dailyReward: (d, n, name) => '전부 완료한 날 ' + d + '/' + n + ' → <b>' + name + '</b> 스킨',
+    dailyRewardAll: d => '전부 완료한 날 ' + d + '일 · 미션 스킨 모두 획득!',
+    dailyClear: '미션 완료!', dailyAll: '오늘의 미션 완료!',
+    dailyOver: (c) => '오늘의 미션 ' + c + '/3',
+    skinReqDays: n => '미션 ' + n + '일',
+    mText: {
+      plays: n => n + '판 플레이하기',
+      sparks: n => '스파크 ' + n + '개 모으기 (누적)',
+      rush: n => '스파크 러시 ' + n + '번 발동하기',
+      combo: n => '콤보 ×' + n + ' 달성하기',
+      score: n => '한 판에 ' + n.toLocaleString() + '점 달성하기',
+      shield: n => '무적으로 스파이크 ' + n + '개 부수기',
+      magnet: n => '자석으로 스파크 ' + n + '개 모으기',
+      bh: n => '블랙홀 ' + n + '번 버텨내기',
+      big: n => '한 판에 ' + n.toLocaleString() + '점 달성하기',
+      fever: n => '슈퍼노바 피버 ' + n + '번 발동하기',
+    },
+    skinName: { lunar:'루나', nebula:'네뷸라', nova:'노바', ember:'엠버', aurora:'오로라', violet:'바이올렛', solar:'솔라', prism:'프리즘' },
     fbLbl: '피드백', privacyLbl: '개인정보처리방침',
+    privacyNote: '플레이 분석·랭킹을 위해 익명 데이터를 수집합니다',
     resume: '계속하기', pauseHint: '탭하여 재개',
     msName: { rush:'스파크 러시', bh:'블랙홀', fever:'슈퍼노바 피버', dual:'듀얼 오빗', comet:'혜성' },
     nextEventLbl: '다음 이벤트',
@@ -838,8 +894,28 @@ const L = {
     skinReq: n => 'Best ' + n.toLocaleString(), skinOn: 'EQUIPPED',
     skinNew: n => 'New skin unlocked · ' + n, skinEquip: 'EQUIP',
     skinNext: (n, pts) => 'Next skin <b>' + n + '</b> at best ' + pts.toLocaleString(),
-    skinName: { nova:'Nova', ember:'Ember', aurora:'Aurora', violet:'Violet', solar:'Solar', prism:'Prism' },
+    daily: 'MISSIONS', dailyTitle: 'DAILY MISSIONS',
+    dailySub: s => 'New missions every midnight' + (s > 1 ? ' · ' + s + '-day streak 🔥' : ''),
+    dailyReward: (d, n, name) => 'Days fully cleared ' + d + '/' + n + ' → <b>' + name + '</b> skin',
+    dailyRewardAll: d => d + ' days fully cleared · all mission skins earned!',
+    dailyClear: 'MISSION CLEAR!', dailyAll: 'DAILY COMPLETE!',
+    dailyOver: (c) => 'Daily missions ' + c + '/3',
+    skinReqDays: n => n + ' mission days',
+    mText: {
+      plays: n => 'Play ' + n + ' games',
+      sparks: n => 'Collect ' + n + ' sparks (total)',
+      rush: n => 'Trigger Spark Rush ' + n + ' times',
+      combo: n => 'Reach a ×' + n + ' combo',
+      score: n => 'Score ' + n.toLocaleString() + ' in one run',
+      shield: n => 'Smash ' + n + ' spikes with Shield',
+      magnet: n => 'Pull ' + n + ' sparks with Magnet',
+      bh: n => 'Survive ' + n + ' Black Hole' + (n > 1 ? 's' : ''),
+      big: n => 'Score ' + n.toLocaleString() + ' in one run',
+      fever: n => 'Trigger Supernova Fever ' + n + (n > 1 ? ' times' : ' time'),
+    },
+    skinName: { lunar:'Lunar', nebula:'Nebula', nova:'Nova', ember:'Ember', aurora:'Aurora', violet:'Violet', solar:'Solar', prism:'Prism' },
     fbLbl: 'Feedback', privacyLbl: 'Privacy Policy',
+    privacyNote: 'We collect anonymous data for analytics and rankings',
     resume: 'RESUME', pauseHint: 'Tap to resume',
     msName: { rush:'Spark Rush', bh:'Black Hole', fever:'Supernova Fever', dual:'Dual Orbit', comet:'Comet' },
     nextEventLbl: 'NEXT EVENT',
@@ -924,6 +1000,10 @@ function applyLang(){
   if ($('board-title')) $('board-title').textContent = d.boardTitle;
   if ($('btn-board-close')) $('btn-board-close').textContent = d.close;
   $('lbl-skins').textContent = d.skins;
+  const pv = d.privacyNote + ' · <a href="privacy.html" target="_blank" rel="noopener">' + d.privacyLbl + '</a>';
+  $('privacy-note').innerHTML = pv; $('nick-privacy').innerHTML = pv;
+  $('btn-daily-close').textContent = d.close;
+  renderDaily();
   $('btn-skins-close').textContent = d.close;
   $('skins-desc').textContent = d.skinDesc;
   renderSkins();
@@ -978,9 +1058,16 @@ function audioCtx(){
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); }
     catch(e){ return null; }
   }
-  if (AC.state === 'suspended') AC.resume();
+  if (AC.state !== 'running'){ try { AC.resume(); } catch(e){} } // iOS: 'interrupted' 상태도 재개
   ensureMusic(); // 최초 사용자 입력 시 BGM 시작 (자동재생 정책 준수)
   return AC;
+}
+// iOS는 앱 전환·전화 수신 시 AudioContext가 interrupted/suspended로 바뀌고,
+// 사용자 제스처(touchend/click) 안에서만 다시 재생을 허용한다 (CrazyGames 기술 요구사항)
+for (const ev of ['touchend', 'click']){
+  document.addEventListener(ev, () => {
+    if (AC && AC.state !== 'running'){ try { AC.resume(); } catch(e){} }
+  }, { passive: true });
 }
 // ---------- 음소거 ----------
 let muted = false;
@@ -1736,6 +1823,7 @@ function startGame(){
   S.shieldGauge = 0; S.shieldT = 0; S.magnetGauge = 0;
   S.nextEvent = FIRST_EVENT_AT; S.eventIdx = 0;
   S.rushT = 0; S.rushDone = false; S.goalFrom = 0;
+  ensureDaily(); S.daysAtStart = dailyDays();
   S.bhActive = false; S.bhT = 0; S.feverT = 0;
   S.cometOn = false; comets = []; cometT = 0; cometCount = 0; adaptT = 0; spikeGrace = 0;
   S.dual = false; S.orbitCd = 0; P.ring = 0; P.rk = 1;
@@ -1790,7 +1878,8 @@ function showGameOver(){
   const prevBest = S.best;
   if (isRecord){ S.best = S.score; saveBest(S.best); }
   // T-48: 이번 판으로 새로 열린 스킨 (여러 개면 가장 높은 것)
-  const fresh = SKINS.filter(k => !skinUnlocked(k, prevBest) && skinUnlocked(k, S.best));
+  dailyEvent('plays', 1);
+  const fresh = SKINS.filter(k => !skinUnlocked(k, prevBest, S.daysAtStart) && skinUnlocked(k, S.best));
   const ub = $('over-unlock');
   overUnlock = fresh.length ? fresh[fresh.length - 1] : null;
   ub.classList.toggle('show', !!overUnlock); ub.classList.remove('equipped');
@@ -1800,13 +1889,13 @@ function showGameOver(){
     $('unlock-dot').style.background = skinCss(overUnlock);
     $('unlock-dot').style.boxShadow = skinGlow(overUnlock);
   }
-  renderSkins();
+  renderSkins(); renderDaily();
   $('final-score').textContent = S.score;
   $('final-best').textContent = 'BEST ' + S.best;
   $('new-record').classList.toggle('show', isRecord);
   { const og = document.getElementById('over-goal');
     if (og){
-      const nx = SKINS.find(k => !skinUnlocked(k));
+      const nx = SKINS.find(k => !k.days && !skinUnlocked(k));
       og.innerHTML = goalHTML(S.score) + (nx && !overUnlock ? '<div class="skin-next">' + L[lang].skinNext(L[lang].skinName[nx.id], nx.req) + '</div>' : '');
     } }
   $('hud').classList.remove('show');
@@ -2189,6 +2278,7 @@ function update(dt){
     shake(4, 0.25);
     sndCollect(6);
     track('milestone', { type: 'spark_rush', score: S.score });
+    dailyEvent('rush', 1);
   }
   if (S.rushT > 0) S.rushT = Math.max(0, S.rushT - dt);
 
@@ -2215,6 +2305,7 @@ function update(dt){
       shake(6, 0.35);
       sndFever();
       track('milestone', { type: 'supernova_fever', score: S.score });
+      dailyEvent('fever', 1);
       if (S.eventIdx === 1) adaptT = ADAPT_DUR; // 이번 판 첫 피버: 가속과 상쇄되도록 감속
     }
     S.goalFrom = S.nextEvent;
@@ -2278,6 +2369,7 @@ function update(dt){
     if (S.bhT <= 0){
       S.bhActive = false;
       popText(CX, CY - R - 44, 'ORBIT RESTORED', '125,249,255', 16);
+      dailyEvent('bh', 1);
       sndBHEnd();
     }
   }
@@ -2353,7 +2445,7 @@ function update(dt){
       if (hit){
         const hx = it.pulled ? it.x : ix, hy = it.pulled ? it.y : iy;
         items.splice(i, 1);
-        collectSpark(hx, hy);
+        collectSpark(hx, hy, it.pulled);
       }
     } else {
       // 스파이크: 경고 시간(warn)이 지나야 무장됨
@@ -2365,6 +2457,7 @@ function update(dt){
           items.splice(i, 1);
           burst(ix, iy, '255,45,120', 18, 240);
           popText(ix, iy - 18, 'BLOCK', '125,249,255', 15);
+          dailyEvent('shield', 1);
           ripple(ix, iy, '125,249,255', 58);
           shake(4, 0.15);
           sndBlock();
@@ -2425,13 +2518,15 @@ function pushTrail(){
 }
 
 // ----- 스파크 획득 처리 (일반 획득 / 자석 흡수 공용) -----
-function collectSpark(x, y){
+function collectSpark(x, y, pulled){
   S.combo++; S.comboTimer = 4;
   const fever = S.feverT > 0;
   const gain = 10 * S.combo * (fever ? FEVER_MULT : 1);
   S.score += gain;
   S.collected++;
   $('score').textContent = S.score;
+  dailyEvent('sparks', 1); dailyEvent('combo', S.combo); dailyEvent('score', S.score);
+  if (pulled) dailyEvent('magnet', 1);
   const sc = $('score');
   sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop');
   updateCombo();
@@ -2858,6 +2953,85 @@ function drawBlackHole(){
 }
 
 // 플레이어: 유선형 노즈 + 그라디언트 오브 + 회전 새틀라이트
+// ---------- T-51 데일리 미션 ----------
+// 날짜(기기 현지 시간)로 시드를 만들어 하루 동안 같은 미션 3개(쉬움·보통·어려움)를 고정.
+// sum: 하루 누적 / max: 하루 중 최고치. 진행은 localStorage(revolv_daily)에 저장.
+const MISSIONS = [
+  [ { k: 'plays', v: [3, 5], t: 'sum' }, { k: 'sparks', v: [40, 60, 80], t: 'sum' }, { k: 'rush', v: [2, 3], t: 'sum' } ],
+  [ { k: 'combo', v: [6, 8, 10], t: 'max' }, { k: 'score', v: [2000, 3000, 4000], t: 'max' },
+    { k: 'shield', v: [3, 5], t: 'sum' }, { k: 'magnet', v: [10, 15], t: 'sum' } ],
+  [ { k: 'bh', v: [1, 2], t: 'sum' }, { k: 'big', v: [6000, 8000], t: 'max' }, { k: 'fever', v: [1], t: 'sum' } ],
+];
+function dayKey(off){
+  const d = new Date(); d.setDate(d.getDate() + (off || 0));
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+let D = (() => { try { return JSON.parse(localStorage.getItem('revolv_daily')) || {}; } catch(e){ return {}; } })();
+function saveDaily(){ try { localStorage.setItem('revolv_daily', JSON.stringify(D)); } catch(e){} }
+function dailyDays(){ return D.days || 0; }
+function dailyStreak(){ return (D.lastAll === dayKey(0) || D.lastAll === dayKey(-1)) ? (D.streak || 0) : 0; }
+function ensureDaily(){
+  const today = dayKey(0);
+  if (D.date === today && Array.isArray(D.m)) return;
+  // 날짜 문자열 해시 → 간단한 시드 난수
+  let h = 2166136261;
+  for (const c of today) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  D.date = today; D.all = false;
+  D.m = MISSIONS.map(tier => {
+    const m = tier[Math.floor(rnd() * tier.length)];
+    return { k: m.k, t: m.t, n: m.v[Math.floor(rnd() * m.v.length)], p: 0, done: false };
+  });
+  saveDaily();
+}
+function dailyEvent(key, val){
+  if (S.mode !== 'playing' && S.mode !== 'over') return;
+  ensureDaily();
+  let changed = false;
+  for (const m of D.m){
+    const match = m.k === key || (key === 'score' && m.k === 'big');
+    if (!match || m.done) continue;
+    const np = m.t === 'max' ? Math.max(m.p, val) : m.p + val;
+    if (np === m.p) continue;
+    m.p = Math.min(np, m.n); changed = true;
+    if (m.p >= m.n){ m.done = true; onMissionDone(m); }
+  }
+  if (changed) saveDaily();
+}
+function onMissionDone(m){
+  track('daily_mission_complete', { mission: m.k, target: m.n });
+  if (S.mode === 'playing'){
+    popText(CX, CY + R + 34, L[lang].dailyClear, '125,249,255', 18);
+    sndCollect(12);
+  }
+  if (!D.all && D.m.every(x => x.done)){
+    D.all = true;
+    D.streak = D.lastAll === dayKey(-1) ? (D.streak || 0) + 1 : 1;
+    D.lastAll = dayKey(0);
+    D.days = (D.days || 0) + 1;
+    track('daily_all_complete', { days: D.days, streak: D.streak });
+    if (S.mode === 'playing'){
+      popText(CX, CY + R + 60, L[lang].dailyAll, '255,209,102', 20);
+      ripple(CX, CY, '125,249,255', R * 1.4);
+    }
+  }
+  renderDaily();
+}
+function renderDaily(){
+  ensureDaily();
+  const d = L[lang], c = D.m.filter(x => x.done).length;
+  $('lbl-daily').textContent = d.daily + ' ' + c + '/3';
+  $('lbl-daily-over').textContent = d.dailyOver(c);
+  $('btn-daily-over').classList.toggle('all', c === 3);
+  $('daily-sub').textContent = d.dailySub(dailyStreak());
+  $('daily-list').innerHTML = D.m.map(m =>
+    '<div class="daily-row' + (m.done ? ' done' : '') + '"><div class="daily-top"><span class="daily-chk">' + (m.done ? '✓' : '') + '</span>' +
+    '<span class="daily-txt">' + d.mText[m.k](m.n) + '</span><span class="daily-num">' + m.p.toLocaleString() + '/' + m.n.toLocaleString() + '</span></div>' +
+    '<div class="daily-bar"><i style="width:' + (m.p / m.n * 100).toFixed(1) + '%"></i></div></div>').join('');
+  const next = SKINS.find(k => k.days && dailyDays() < k.days);
+  $('daily-reward').innerHTML = next ? d.dailyReward(dailyDays(), next.days, d.skinName[next.id]) : d.dailyRewardAll(dailyDays());
+}
+
 // ---------- T-48 오브 스킨 (최고 기록으로 해금) ----------
 // hi: 하이라이트, mid: 중간, lo: 가장자리, rgb: 글로우·잔상 색
 const SKINS = [
@@ -2867,9 +3041,15 @@ const SKINS = [
   { id: 'violet', req: 12000, hi: '#e3cbff', lo: '#8a4dff', rgb: '178,107,255' },
   { id: 'solar',  req: 19000, hi: '#fff3b8', lo: '#f0a81c', rgb: '255,209,102' },
   { id: 'prism',  req: 30000, prism: true },
+  // T-51: 데일리 미션을 전부 완료한 날 수로 해금
+  { id: 'lunar',  days: 3, hi: '#f4f6ff', lo: '#8f9cc4', rgb: '220,228,255' },
+  { id: 'nebula', days: 7, hi: '#ffd0f0', lo: '#e0409a', rgb: '255,110,200' },
 ];
 let skinId = (() => { try { return localStorage.getItem('revolv_skin') || 'nova'; } catch(e){ return 'nova'; } })();
-function skinUnlocked(sk, best){ return (best === undefined ? S.best : best) >= sk.req; }
+function skinUnlocked(sk, best, days){
+  if (sk.days) return (days === undefined ? dailyDays() : days) >= sk.days;
+  return (best === undefined ? S.best : best) >= sk.req;
+}
 function curSkin(){
   const sk = SKINS.find(k => k.id === skinId);
   return (sk && skinUnlocked(sk)) ? sk : SKINS[0];
@@ -2907,7 +3087,7 @@ function renderSkins(){
     const b = document.createElement('button');
     b.className = 'skin-cell' + (open ? '' : ' locked') + (sk === cur ? ' on' : '');
     b.innerHTML = '<span class="skin-orb" style="background:' + (open ? skinCss(sk) : 'radial-gradient(circle at 35% 35%,#4a4866,#1c1a33)') + ';box-shadow:' + (open ? skinGlow(sk) : 'none') + '"></span>' +
-      '<span>' + d.skinName[sk.id] + '</span><span class="sub">' + (sk === cur ? d.skinOn : open ? '' : d.skinReq(sk.req)) + '</span>';
+      '<span>' + d.skinName[sk.id] + '</span><span class="sub">' + (sk === cur ? d.skinOn : open ? '' : (sk.days ? d.skinReqDays(sk.days) : d.skinReq(sk.req))) + '</span>';
     if (open) b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sndClick(); setSkin(sk.id); });
     grid.appendChild(b);
   }
@@ -3089,7 +3269,7 @@ function loop(now){
 // ---------- 입력 ----------
 function primaryAction(){
   if (counting) return; // 카운트다운 중 입력 무시
-  if ($('skins').classList.contains('show')) return; // 스킨 화면에서 키 입력으로 시작 방지
+  if ($('skins').classList.contains('show') || $('daily').classList.contains('show')) return; // 스킨·미션 화면에서 키 입력으로 시작 방지
   if (userPaused){ resumeGame(); return; } // 일시정지 중 탭 = 재개
   if (S.paused){
     if (tutMode !== 'card') tutNext(); // 이벤트 안내는 SKIP 버튼으로만 닫힘
@@ -3101,7 +3281,7 @@ function primaryAction(){
 }
 // 포인터(터치+마우스 통합)
 window.addEventListener('pointerdown', e => {
-  if (e.target.closest('.btn') || e.target.closest('.skill') || e.target.closest('.share-btn')) return; // 버튼은 자체 핸들러 사용
+  if (e.target.closest('.btn') || e.target.closest('.skill') || e.target.closest('.share-btn') || e.target.closest('a')) return; // 버튼은 자체 핸들러 사용
   if ($('board').classList.contains('show') || $('nick').classList.contains('show')) return; // 리더보드/닉네임 화면에서는 재시작 방지
   audioCtx();
   primaryAction();
@@ -3203,17 +3383,41 @@ $('btn-save-rank').addEventListener('pointerdown', e => {
   e.stopPropagation(); e.preventDefault();
   openNick();
 });
+// T-51 데일리 미션 열기/닫기 (홈·게임오버)
+for (const id of ['btn-daily-open', 'btn-daily-over']){
+  $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+  $(id).addEventListener('click', e => {
+    e.stopPropagation();
+    audioCtx(); sndClick(); renderDaily();
+    $('daily').classList.add('show');
+  });
+}
+// 닫기는 click에서 처리 — pointerdown에서 닫으면 뒤따르는 click이 아래 버튼(랭킹 등)을 눌러버림
+$('btn-daily-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-daily-close').addEventListener('click', e => {
+  e.stopPropagation();
+  sndClick(); $('daily').classList.remove('show');
+});
+$('daily').addEventListener('pointerdown', e => e.stopPropagation());
+$('daily').addEventListener('click', e => {
+  e.stopPropagation();
+  if (e.target === $('daily')) $('daily').classList.remove('show');
+});
 // T-48 스킨 페이지 열기/닫기 + 게임오버 화면의 새 스킨 장착
-$('btn-skins-open').addEventListener('pointerdown', e => {
-  e.stopPropagation(); e.preventDefault();
+$('btn-skins-open').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-skins-open').addEventListener('click', e => {
+  e.stopPropagation();
   audioCtx(); sndClick(); renderSkins();
   $('skins').classList.add('show');
 });
-$('btn-skins-close').addEventListener('pointerdown', e => {
-  e.stopPropagation(); e.preventDefault();
+// 닫기는 click에서 처리 — pointerdown에서 닫으면 뒤따르는 click이 아래 버튼(랭킹 등)을 눌러버림
+$('btn-skins-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-skins-close').addEventListener('click', e => {
+  e.stopPropagation();
   sndClick(); $('skins').classList.remove('show');
 });
-$('skins').addEventListener('pointerdown', e => {
+$('skins').addEventListener('pointerdown', e => e.stopPropagation());
+$('skins').addEventListener('click', e => {
   e.stopPropagation();
   if (e.target === $('skins')) $('skins').classList.remove('show');
 });
@@ -3225,18 +3429,21 @@ $('over-unlock').addEventListener('pointerdown', e => {
   $('over-unlock').classList.add('equipped');
 });
 // 도움말 페이지 열기/닫기 (홈 화면 ? 버튼)
-$('btn-help-open').addEventListener('pointerdown', e => {
-  e.stopPropagation(); e.preventDefault();
+$('btn-help-open').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-help-open').addEventListener('click', e => {
+  e.stopPropagation();
   audioCtx(); sndClick();
   $('help').classList.add('show');
 });
-$('btn-help-close').addEventListener('pointerdown', e => {
-  e.stopPropagation(); e.preventDefault();
-  sndClick();
-  $('help').classList.remove('show');
+// 닫기는 click에서 처리 — pointerdown에서 닫으면 뒤따르는 click이 아래 버튼(랭킹 등)을 눌러버림
+$('btn-help-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-help-close').addEventListener('click', e => {
+  e.stopPropagation();
+  sndClick(); $('help').classList.remove('show');
 });
 // 도움말 배경 탭: 게임 시작으로 새지 않게 차단, 패널 밖 탭이면 닫기
-$('help').addEventListener('pointerdown', e => {
+$('help').addEventListener('pointerdown', e => e.stopPropagation());
+$('help').addEventListener('click', e => {
   e.stopPropagation();
   if (e.target === $('help')) $('help').classList.remove('show');
 });

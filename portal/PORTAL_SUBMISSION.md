@@ -30,15 +30,21 @@
 
 ```
 portal/
-├─ revolv-portal.zip              ← 업로드할 게임 빌드 (42KB)
+├─ revolv-portal.zip              ← 업로드할 게임 빌드 (압축 53KB / 풀면 170KB)
 │   ├─ index.html                 (포털 규정 대응본)
 │   └─ privacy.html               (개인정보처리방침 — 포털 규정상 허용되는 링크)
 ├─ covers/
 │   ├─ revolv-cover-1920x1080.png (16:9 landscape — 필수)
 │   ├─ revolv-cover-800x1200.png  (2:3 portrait — 필수)
 │   └─ revolv-cover-800x800.png   (1:1 square — 필수)
+├─ preview/
+│   ├─ revolv-preview-landscape.mp4 (1920x1080, 18.5초, 무음 — 필수)
+│   └─ revolv-preview-portrait.mp4  (1080x1620, 18.5초, 무음 — 필수)
 ├─ build_portal.py                ← 원본 index.html → 포털 빌드 변환 스크립트
-├─ make_covers.py                 ← 커버 3종 생성 스크립트
+├─ cover.html                     ← 커버 렌더러 (12/14 재제출용, Playwright로 ?w=&h= 캡처)
+├─ record_preview.js              ← 프리뷰 클립 녹화 (러시·블랙홀·피버·듀얼+혜성, 스킨별)
+├─ make_preview.sh                ← 커버 오프닝 + 클립 크로스페이드 조립 (ffmpeg)
+├─ make_covers.py                 ← (구) 8월 커버 생성 스크립트 — 키아트 기반, 현재 미사용
 └─ test_portal.js                 ← 포털 빌드 자동 검증 (Playwright)
 ```
 
@@ -96,6 +102,22 @@ GA4, 개인정보처리방침 링크(규정상 예외), Instagram 링크(메뉴 
 ## 5. 제출 절차 — Wan님이 직접 하실 부분
 
 계정 생성과 최종 제출은 제가 대신 할 수 없어(계정 생성·약관 동의는 본인 확인이 필요) 아래 순서로 진행해 주세요.
+
+### 5-0. CrazyGames 재제출 (12/14 준비 완료 — 8/5 반려 후)
+
+반려 사유가 "전체 품질"이었으므로 그동안의 개선(T-43 비주얼, T-44 숫자 가독성, T-45 플레이 중 온보딩,
+T-46 결과 화면 흐름, T-47 초반 페이싱, T-48 스킨, T-51 데일리 미션)을 반영한 새 빌드로 다시 제출한다.
+
+1. 개발자 포털에서 기존 REVOLV 게임 → 새 빌드 업로드: `revolv-portal.zip`
+2. 커버 3종 교체: `covers/` (굵은 타이틀 + 오브·스파크·스파이크로 장르가 보이게 새로 제작)
+3. 프리뷰 영상 2종 교체: `preview/` (커버로 시작 → 스파크 러시·블랙홀·피버·듀얼 오빗/혜성, 스킨 4종 노출)
+4. 설명·조작법을 아래 6번 최신 문구로 교체
+5. QA 도구로 미리보기 → 제출
+6. 통과 시 Basic Launch(7~21일): 평균 플레이시간·D1 리텐션·1분 전환율·썸네일 CTR 4개 지표로 평가
+
+**12/14 요구사항 원문 확인 결과**: Basic Launch는 SDK 불필요(Full Launch 선정 시 필수), 광고는 SDK로만
+허용(우리는 광고 없음), 용량 50MB 이하(170KB), SDK 외 개인정보 수집 시 새 플레이어에게 막지 않는
+개인정보 안내 필요 → 홈 화면·닉네임 창에 안내 문구 추가 완료. iOS 오디오 interrupted 재개 처리 추가.
 
 ### 5-1. CrazyGames (1순위 — 트래픽·수익 모두 가장 큼)
 
@@ -156,10 +178,17 @@ say "one more try" about fifteen times.
 
 THE SCORE HIDES THINGS
 Push your score high enough and the game starts changing around you:
-- 5,000 — Black Hole: your orbit collapses inward
-- 10,000 — Supernova Fever: double score and a shower of sparks
+- 1,000 — Spark Rush: extra sparks flood your orbit
+- 3,000 — Black Hole: your orbit collapses inward
+- 8,000 — Supernova Fever: double score and a shower of sparks
 - 12,000 — Dual Orbit: a second ring unlocks
 - 19,000 — Comet Zone: telegraphed projectiles cut straight through your path
+A progress bar always shows how close the next event is.
+
+DAILY MISSIONS & ORB SKINS
+Three new missions every day. Clear them all to build a streak and earn exclusive
+mission skins — or beat your best score to unlock six more orbs, up to the
+color-shifting Prism.
 
 SKILLS
 Charge and fire a Shield to smash through spikes, or a Magnet to pull in every spark
@@ -173,6 +202,7 @@ FEATURES
 - No install, no account — plays instantly in your browser
 - Works on desktop and mobile, portrait or landscape
 - A procedurally generated ambient soundtrack — every session sounds a little different
+- Progress saved in your browser
 - English and Korean
 ```
 
@@ -182,6 +212,8 @@ Tap the screen (or click, or press SPACE) to reverse your orbit direction.
 Collect the sparks. Avoid the spikes.
 Q — Shield (smash through spikes)
 E — Magnet (pull in every spark)
+S — Switch orbit (after Dual Orbit unlocks)
+On mobile, use the on-screen buttons.
 ```
 
 ### Category / Tags
@@ -198,5 +230,6 @@ Tags: arcade, one-button, hyper-casual, high-score, minimalist, endless,
 1. **Google Fonts 외부 의존 제거** — 현재 Megrim/Orbitron/Gothic A1 을 fonts.googleapis.com 에서
    불러온다. 폰트 로드가 실패해도 게임은 돌아가지만 폴백 폰트로 렌더된다. 포털 환경에서 로딩
    속도·안정성을 높이려면 서브셋을 인라인 임베드하는 편이 낫다. (Poki 대응 시에는 **필수**)
-2. **CrazyGames SDK 연동** — Full Launch 및 광고 수익 배분 조건. 심사 통과 후 착수.
+2. **CrazyGames SDK 연동** — Full Launch 및 광고 수익 배분 조건. Full Launch 선정 시 필수
+   (Gameplay start/stop 이벤트, 진행 저장은 Data 모듈, 계정 연동은 User 모듈). 선정 후 착수.
 3. **포털별 리더보드 표기** — 유입이 늘면 platform 컬럼처럼 유입 채널을 구분해 저장하는 것도 검토.
