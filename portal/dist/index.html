@@ -2112,7 +2112,10 @@ function setNickSkipped(){
 }
 
 // 점수 제출: 닉네임이 있을 때만, 실패해도 게임에 영향 없도록 완전히 격리
+// 로컬 파일·로컬 서버(개발/자동 테스트)에서는 실제 리더보드에 기록하지 않음
+const SB_LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 async function submitScore(score, playTime){
+  if (SB_LOCAL) return;
   const nick = getNickname();
   const pid = getPlayerId();
   if (!nick || !pid) return;
@@ -2140,7 +2143,7 @@ async function fetchLeaderboard(){
   const pid = getPlayerId();
   const headers = { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON };
   const topPromise = fetch(
-    SB_URL + '/rest/v1/scores?select=nickname,score&order=score.desc&limit=100',
+    SB_URL + '/rest/v1/scores?select=nickname,score&order=score.desc&limit=300',
     { headers }
   ).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)));
 
@@ -2157,7 +2160,15 @@ async function fetchLeaderboard(){
 
   const top = await topPromise;
   const mine = await minePromise;
-  return { top: Array.isArray(top) ? top : [], mine };
+  // 같은 닉네임이 여러 기기·사이트(Netlify/itch 등은 기기 ID가 따로 저장됨)에서 올라오면 최고 기록 1개만 표시
+  const seen = new Set(), list = [];
+  for (const row of (Array.isArray(top) ? top : [])){
+    const key = String(row.nickname || '').trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key); list.push(row);
+    if (list.length >= 100) break;
+  }
+  return { top: list, mine };
 }
 
 function renderBoardList(rows){
