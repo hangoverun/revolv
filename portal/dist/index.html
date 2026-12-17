@@ -537,6 +537,32 @@ body{
 @media (prefers-reduced-motion:reduce){
   .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show{animation:none}
 }
+/* ---------- 디자인 평가 반영 (가독성 · 터치 영역 · 홈 정리 · 큰 화면 배율) ---------- */
+/* 가독성·터치 영역: 작은 글씨 12px 이상, 대비 4.5:1 이상, 버튼 높이 44px 이상 */
+.hint{color:rgba(232,230,255,.66)}
+.privacy-note{font-size:12px;color:rgba(232,230,255,.6);max-width:320px}
+.privacy-note a{color:#7df9ff}
+.over-contact{color:rgba(232,230,255,.62)!important;font-size:12px!important}
+#goalbar-lbl{font-size:12px;color:rgba(232,230,255,.82)}
+#goalbar-track{height:5px}
+#combo{color:#d7b4ff!important;text-shadow:0 0 14px rgba(178,107,255,.9)!important}
+.next-goal{font-size:14px!important}
+.share-btn{min-height:44px;font-size:13px}
+.corner-btn{width:44px!important;height:44px!important}
+/* 3. 홈 정리 (타이틀은 Megrim 유지) */
+#menu .rules{display:none}
+#menu .lang-row{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:72px;margin:0;gap:0;
+  border:1px solid rgba(232,230,255,.25);border-radius:999px;overflow:hidden;background:rgba(18,16,46,.6)}
+#menu .lang-btn{border:none;border-radius:0;padding:0 12px;min-height:44px;font-size:12px;background:transparent;box-shadow:none}
+#menu .lang-btn.on{background:rgba(125,249,255,.18);color:#7df9ff}
+/* 1. 큰 화면 UI 배율 */
+@media (min-width:700px) and (min-height:800px){
+  .overlay .panel,#skills,#goalbar,#combo,#best-hud,#score{zoom:1.35}
+  .corner-btn,#menu .lang-row,#btn-sound,#btn-pause{zoom:1.2}
+}
+@media (min-width:1000px) and (min-height:900px){
+  .overlay .panel,#skills,#goalbar,#combo,#best-hud,#score{zoom:1.5}
+}
 </style>
 </head>
 <body>
@@ -797,6 +823,7 @@ const INL_R = '<span style="display:inline-block;vertical-align:-2px;line-height
 const L = {
   ko: {
     menuHint: '탭/스페이스 = 방향 전환 · Q 무적 · E 자석',
+    menuHintTouch: '탭 = 방향 전환',
     lgSpark: '스파크 획득', lgSpike: '스파이크 회피',
     lbShield: '무적', lbMagnet: '자석', lbOrbit: '궤도',
     tapHint: '탭 = 방향 전환',
@@ -881,6 +908,7 @@ const L = {
   },
   en: {
     menuHint: 'TAP/SPACE = Reverse · Q Shield · E Magnet',
+    menuHintTouch: 'TAP = Reverse',
     lgSpark: 'Collect Sparks', lgSpike: 'Avoid Spikes',
     lbShield: 'SHIELD', lbMagnet: 'MAGNET', lbOrbit: 'ORBIT',
     tapHint: 'TAP = REVERSE',
@@ -976,7 +1004,7 @@ function T(k){ return L[lang][k]; }
 function applyLang(){
   const d = L[lang];
   try { document.documentElement.lang = lang; } catch(e){}
-  $('menu-hint').textContent = d.menuHint;
+  $('menu-hint').textContent = matchMedia('(pointer:coarse)').matches ? d.menuHintTouch : d.menuHint; // 터치 기기에는 키보드 안내 숨김
   $('lg-spark').textContent = d.lgSpark;
   $('lg-spike').textContent = d.lgSpike;
   $('lb-shield').textContent = d.lbShield;
