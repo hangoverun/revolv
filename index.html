@@ -3071,17 +3071,17 @@ function render(){
   if (!dying){
     // T-55 리본 트레일: 꼬리로 갈수록 가늘고 투명해지는 빛의 띠 (바깥 색 + 안쪽 흰 심지)
     ctx.globalCompositeOperation = 'lighter';
-    const trailRgb = skinCols(curSkin()).rgb;
+    const trailRgb = skinCols(curSkin()).rgb, tDim = orbDim();
     ctx.lineCap = 'round';
     for (let i = 1; i < trail.length; i++){
       const t0 = trail[i - 1], t = trail[i];
       if (t.life <= 0 || Math.hypot(t.x - t0.x, t.y - t0.y) > 40) continue; // 순간이동(궤도 전환 등) 구간은 잇지 않음
       const k = i / trail.length;
       ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t.x, t.y);
-      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.22 * k * k).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.22 * k * k * tDim).toFixed(3) + ')';
       ctx.lineWidth = P.r * 1.7 * k;
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.14 * k * k * k).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.14 * k * k * k * tDim).toFixed(3) + ')';
       ctx.lineWidth = P.r * 0.55 * k;
       ctx.stroke();
     }
@@ -3101,17 +3101,43 @@ function render(){
       ctx.stroke();
     }
 
-    // 무적 실드 오라 (종료 0.9초 전부터 깜빡임 경고)
+    // 무적 실드: 회전하는 육각 방어막 + 반투명 버블 (둥근 블룸 후광과 모양으로 구분)
+    // 종료 0.9초 전부터 깜빡임 경고, 발동 순간 0.18초간 바깥에서 조여 들어오며 등장
     if (S.shieldT > 0){
-      const blink = S.shieldT < 0.9 ? (Math.sin(performance.now() / 55) > 0 ? 1 : 0.2) : 1;
+      const now = performance.now();
+      const blink = S.shieldT < 0.9 ? (Math.sin(now / 55) > 0 ? 1 : 0.2) : 1;
+      const pop = clamp((SHIELD_DUR - S.shieldT) / 0.18, 0, 1);
+      const rr = (P.r + 12) * (1.6 - 0.6 * pop);
+      ctx.save();
+      ctx.translate(px, py);
+      // 막: 가장자리가 진한 반투명 버블 — 오브가 '갇혀 있는' 느낌
+      const bg = ctx.createRadialGradient(0, 0, P.r * 0.8, 0, 0, rr);
+      bg.addColorStop(0, 'rgba(125,249,255,0)');
+      bg.addColorStop(0.7, 'rgba(125,249,255,' + (0.08 * blink).toFixed(3) + ')');
+      bg.addColorStop(1, 'rgba(190,252,255,' + (0.3 * blink).toFixed(3) + ')');
+      ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU);
+      ctx.fillStyle = bg; ctx.fill();
+      // 육각 테두리 (회전) + 꼭짓점 빛
+      ctx.rotate(now / 520);
       ctx.beginPath();
-      ctx.arc(px, py, P.r + 7 + Math.sin(performance.now() / 110) * 1.5, 0, TAU);
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * blink).toFixed(3) + ')';
-      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++){
+        const a = i * TAU / 6, hx = Math.cos(a) * (rr + 3), hy = Math.sin(a) * (rr + 3);
+        if (i) ctx.lineTo(hx, hy); else ctx.moveTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.92 * blink).toFixed(3) + ')';
+      ctx.lineWidth = 2.4;
       ctx.shadowColor = '#7df9ff';
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 14;
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + blink.toFixed(3) + ')';
+      for (let i = 0; i < 6; i++){
+        const a = i * TAU / 6;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * (rr + 3), Math.sin(a) * (rr + 3), 2.2, 0, TAU); ctx.fill();
+      }
       ctx.shadowBlur = 0;
+      ctx.restore();
     }
   }
 
@@ -3551,9 +3577,16 @@ function renderSkins(){
   for (const id of ['skin-dot']){ const el = $(id); el.style.background = skinCss(cur); el.style.boxShadow = skinGlow(cur); }
 }
 
+// 콤보·피버로 화면 블룸이 강해질 때 오브가 하얀 빛 덩어리로 커지지 않도록 오브만 낮춤 (1 → 최대 0.6)
+function orbDim(){
+  if (S.mode !== 'playing') return 1;
+  const hot = Math.max(clamp(((S.combo || 1) - 1) / 12, 0, 1), S.feverT > 0 ? 1 : 0);
+  return 1 - hot * 0.4;
+}
 function drawPlayer(x, y){
   const t = performance.now() / 1000;
   const sk = skinCols(curSkin()), glow = 'rgb(' + sk.rgb + ')';
+  const dim = orbDim();
   const dir = P.angle + P.dir * Math.PI / 2; // 진행 방향 (궤도 접선)
   ctx.save();
   ctx.translate(x, y);
@@ -3565,9 +3598,9 @@ function drawPlayer(x, y){
   ctx.quadraticCurveTo(1, 6, -P.r * 0.7, 0);
   ctx.quadraticCurveTo(1, -6, P.r + 8, 0);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(' + sk.rgb + ',.26)';
+  ctx.fillStyle = 'rgba(' + sk.rgb + ',' + (0.26 * dim).toFixed(3) + ')';
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 9;
+  ctx.shadowBlur = 9 * dim;
   ctx.fill();
   ctx.restore();
   // 본체: 입체감 있는 라디얼 그라디언트 오브
@@ -3579,24 +3612,28 @@ function drawPlayer(x, y){
   ctx.arc(0, 0, P.r, 0, TAU);
   ctx.fillStyle = g;
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 12 * dim;
   ctx.fill();
   ctx.shadowBlur = 0;
+  if (dim < 1){ // 본체 밝기만 살짝 눌러 블룸 원천을 줄임
+    ctx.fillStyle = 'rgba(6,10,28,' + ((1 - dim) * 0.55).toFixed(3) + ')';
+    ctx.fill();
+  }
   // 미니 새틀라이트 3개 — 게임의 궤도 콘셉트를 캐릭터에 반영
   for (let i = 0; i < 3; i++){
     const a = t * 2.8 + i * TAU / 3;
     ctx.beginPath();
     ctx.arc(Math.cos(a) * (P.r + 5.5), Math.sin(a) * (P.r + 5.5), 1.7, 0, TAU);
-    ctx.fillStyle = 'rgba(232,246,255,.9)';
+    ctx.fillStyle = 'rgba(232,246,255,' + (0.9 * dim).toFixed(3) + ')';
     ctx.shadowColor = glow;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 6 * dim;
     ctx.fill();
   }
   ctx.shadowBlur = 0;
   // 상단 하이라이트
   ctx.beginPath();
   ctx.arc(-P.r * 0.25, -P.r * 0.25, P.r * 0.3, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.6 * dim).toFixed(3) + ')';
   ctx.fill();
   ctx.restore();
 }
