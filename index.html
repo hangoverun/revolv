@@ -129,9 +129,11 @@ body{
 #score.pop{transform:scale(1.14)}
 /* T-47: 다음 목표 진행 바 */
 #goalbar{
+  transition:opacity .3s;
   position:absolute;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   width:min(180px,46vw);text-align:center;
 }
+#goalbar.hush{opacity:.1} /* 이벤트 문구가 궤도 위에 뜰 때 겹치지 않게 잠시 숨김 */
 #goalbar-track{height:4px;border-radius:2px;background:rgba(232,230,255,.12);overflow:hidden}
 #goalbar-fill{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#7df9ff,#b26bff);
   box-shadow:0 0 8px rgba(125,249,255,.7);transition:width .25s}
@@ -2077,6 +2079,14 @@ function die(spike){
   if (navigator.vibrate) { try { navigator.vibrate(80); } catch(e){} }
 }
 
+// 이벤트 문구(캔버스)가 상단 진행 바와 겹치지 않게 잠시 흐리게
+let hushT = 0;
+function hushGoal(){
+  const g = $('goalbar'); if (!g) return;
+  g.classList.add('hush'); clearTimeout(hushT);
+  hushT = setTimeout(() => g.classList.remove('hush'), 1900);
+}
+
 // T-57: 결과 점수 카운트업 (끝에서 착지 연출, 신기록이면 불꽃놀이)
 let countRaf = 0;
 function countUp(el, target, record){
@@ -2656,7 +2666,7 @@ function update(dt){
   // ----- T-47 스파크 러시: 첫 20초 안팎에 오는 가벼운 보상 이벤트 -----
   if (!S.rushDone && S.score >= RUSH_AT){
     S.rushDone = true; S.rushT = RUSH_DUR; S.goalFrom = RUSH_AT;
-    popText(CX, CY - R - 44, 'SPARK RUSH!', '125,249,255', 24);
+    hushGoal(); popText(CX, CY - R - 44, 'SPARK RUSH!', '125,249,255', 24);
     ripple(CX, CY, '125,249,255', R * 1.5);
     // 궤도를 따라 터지는 빛줄기 링
     for (let i = 0; i < 48; i++){
@@ -2678,7 +2688,7 @@ function update(dt){
     if (S.eventIdx % 2 === 0){
       // 🕳️ 블랙홀 (3000, 13000, 23000 ...)
       S.bhActive = true; S.bhT = BH_DUR;
-      popText(CX, CY - R - 44, 'BLACK HOLE!', '178,107,255', 24);
+      hushGoal(); popText(CX, CY - R - 44, 'BLACK HOLE!', '178,107,255', 24);
       ripple(CX, CY, '178,107,255', R * 1.6);
       flash('120,60,255', 0.3);
       shake(10, 0.5);
@@ -2695,7 +2705,7 @@ function update(dt){
     } else {
       // 🌟 슈퍼노바 피버 (8000, 18000, 28000 ...)
       S.feverT = FEVER_DUR;
-      popText(CX, CY - R - 48, 'SUPERNOVA FEVER!', '255,209,102', 24);
+      hushGoal(); popText(CX, CY - R - 48, 'SUPERNOVA FEVER!', '255,209,102', 24);
       popText(CX, CY - R - 20, T('x2'), '255,235,170', 15);
       ripple(CX, CY, '255,209,102', R * 1.7);
       flash('255,190,80', 0.28);
@@ -2718,7 +2728,7 @@ function update(dt){
     S.feverT -= dt;
     if (S.feverT <= 0){
       S.feverT = 0;
-      popText(CX, CY - R - 30, 'FEVER END', '255,209,102', 14);
+      hushGoal(); popText(CX, CY - R - 30, 'FEVER END', '255,209,102', 14);
       sndFeverEnd();
     }
   }
@@ -2729,7 +2739,7 @@ function update(dt){
     cometT = 3.5;
     adaptT = Math.max(adaptT, 7); // 혜성 적응 시간
     if (!seen.comet) showSkipCard('☄️', T('cometT'), T('cometB'), 'comet');
-    else popText(CX, CY - R - 44, 'COMET ZONE', '255,150,80', 20);
+    else { hushGoal(); popText(CX, CY - R - 44, 'COMET ZONE', '255,150,80', 20); }
   }
   // ----- 듀얼 오빗 해금 (12000점) -----
   if (!S.dual && S.score >= DUAL_AT){
@@ -2751,7 +2761,7 @@ function update(dt){
     cometT = Math.max(cometT, 6); // 연습 중 혜성도 잠시 유예
     ripple(CX, CY, '178,107,255', R * RING_OUT);
     if (!seen.dual) showSkipCard(ico('orbit', 34), T('dualT'), T('dualB'), 'dual');
-    else popText(CX, CY - R - 44, 'DUAL ORBIT!', '178,107,255', 22);
+    else { hushGoal(); popText(CX, CY - R - 44, 'DUAL ORBIT!', '178,107,255', 22); }
   }
   // 적응 윈도우 타이머 (카드로 일시정지 중에는 진행되지 않음)
   if (adaptT > 0) adaptT = Math.max(0, adaptT - dt);
@@ -2769,7 +2779,7 @@ function update(dt){
     }
     if (S.bhT <= 0){
       S.bhActive = false;
-      popText(CX, CY - R - 44, 'ORBIT RESTORED', '125,249,255', 16);
+      hushGoal(); popText(CX, CY - R - 44, 'ORBIT RESTORED', '125,249,255', 16);
       dailyEvent('bh', 1);
       sndBHEnd();
     }
@@ -2789,7 +2799,7 @@ function update(dt){
   if (lv > S.level){
     S.level = lv;
     hueShift = lv * 24;
-    popText(CX, CY - R - 34, 'SPEED UP!', '178,107,255', 22);
+    hushGoal(); popText(CX, CY - R - 34, 'SPEED UP!', '178,107,255', 22);
     ripple(CX, CY, '178,107,255', R * 1.5);
     flash('178,107,255', 0.14);
     tone(660, 0.16, 'square', 0.12, 990);
@@ -3707,10 +3717,11 @@ function drawSpike(x, y, it){
 // ============================================================
 var FX = (function(){
   const api = { on: false, tier: 'off', shock(){}, frame(){}, resize(){} };
-  let q = 'high';
+  let q = 'high', forced = false;
   try {
     const p = new URLSearchParams(location.search).get('fx');
     if (p === 'off') return api; // 테스트용: WebGL 자체를 만들지 않음
+    forced = p === 'high' || p === 'mid'; // URL로 고정하면 자동 조절 끔 (홍보 영상 녹화용)
     q = p || localStorage.getItem('revolv_fxq') || 'high';
   } catch(e){}
 
@@ -3861,7 +3872,7 @@ void main(){
   // 품질 자동 조절: 플레이 중 3초 구간 평균 FPS가 연속 2회 낮으면 한 단계 내림
   let accT = 0, accN = 0, bad = 0;
   function monitor(dt){
-    if (S.mode !== 'playing' || document.hidden) return;
+    if (forced || S.mode !== 'playing' || document.hidden) return;
     accT += dt; accN++;
     if (accT < 3) return;
     const fps = accN / accT; accT = 0; accN = 0;

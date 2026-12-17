@@ -108,6 +108,10 @@ body{
   transition:transform .12s ease,box-shadow .2s ease;
 }
 .btn:active{transform:scale(.93);box-shadow:0 0 34px rgba(125,249,255,.95)}
+.vol-box{margin:22px auto 0;width:min(280px,78vw);display:flex;flex-direction:column;gap:12px}
+.vol-box label{display:flex;align-items:center;gap:14px;font-family:var(--font-d);font-size:12px;letter-spacing:.14em;color:rgba(232,230,255,.72)}
+.vol-box span{width:64px;text-align:left}
+.vol-box input{flex:1;height:44px;accent-color:var(--cyan);touch-action:none}
 .hint{margin-top:22px;font-size:12px;letter-spacing:.14em;color:rgba(232,230,255,.42)}
 
 /* ---------- 인게임 HUD ---------- */
@@ -123,9 +127,11 @@ body{
 #score.pop{transform:scale(1.14)}
 /* T-47: 다음 목표 진행 바 */
 #goalbar{
+  transition:opacity .3s;
   position:absolute;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   width:min(180px,46vw);text-align:center;
 }
+#goalbar.hush{opacity:.1} /* 이벤트 문구가 궤도 위에 뜰 때 겹치지 않게 잠시 숨김 */
 #goalbar-track{height:4px;border-radius:2px;background:rgba(232,230,255,.12);overflow:hidden}
 #goalbar-fill{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#7df9ff,#b26bff);
   box-shadow:0 0 8px rgba(125,249,255,.7);transition:width .25s}
@@ -533,8 +539,25 @@ body{
   #tap-hint{bottom:10px}
 }
 
+/* T-57 UI 모션: 메뉴·결과 화면 요소가 아래에서 차례로 떠오름 (backwards → 끝나면 :active 등 원래 스타일 유지) */
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes logoIn{from{opacity:0;letter-spacing:.62em;filter:blur(6px)}to{opacity:1;letter-spacing:.3em;filter:none}}
+#menu.show .panel>*:not(.logo),#over.show .panel>*:not(#new-record):not(.skin-unlock){animation:rise .6s cubic-bezier(.2,.8,.2,1) var(--d,0s) backwards}
+#menu.show .logo{animation:logoIn 1.1s cubic-bezier(.2,.8,.2,1) backwards,logoPulse 3.2s 1.1s ease-in-out infinite}
+:is(#menu,#over) .panel>:nth-child(2){--d:.14s}:is(#menu,#over) .panel>:nth-child(3){--d:.2s}
+:is(#menu,#over) .panel>:nth-child(4){--d:.26s}:is(#menu,#over) .panel>:nth-child(5){--d:.32s}
+:is(#menu,#over) .panel>:nth-child(6){--d:.38s}:is(#menu,#over) .panel>:nth-child(7){--d:.44s}
+:is(#menu,#over) .panel>:nth-child(8){--d:.5s}:is(#menu,#over) .panel>:nth-child(9){--d:.56s}
+:is(#menu,#over) .panel>:nth-child(n+10){--d:.62s}
+.over-score.land{animation:scoreLand .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes scoreLand{0%{transform:scale(1.18);text-shadow:0 0 40px rgba(125,249,255,1)}100%{transform:none}}
+#over.show #new-record.show{animation:stamp .5s 1s cubic-bezier(.2,1.5,.4,1) backwards,recordFlash .8s 1.6s ease-in-out infinite}
+@keyframes stamp{from{opacity:0;transform:scale(2.4) rotate(-8deg)}to{opacity:1;transform:none}}
+#skin-pv{display:block;width:min(300px,76vw);height:120px;margin:12px auto 0;border-radius:16px;
+  background:radial-gradient(ellipse at center,rgba(125,249,255,.06),rgba(5,4,15,.35) 70%);border:1px solid rgba(232,230,255,.1)}
 /* 모션 최소화 설정 존중 */
 @media (prefers-reduced-motion:reduce){
+  #menu.show .panel>*,#over.show .panel>*,#menu.show .logo,.over-score.land,#over.show #new-record.show{animation:none!important}
   .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show{animation:none}
 }
 /* ---------- 디자인 평가 반영 (가독성 · 터치 영역 · 홈 정리 · 큰 화면 배율) ---------- */
@@ -654,6 +677,10 @@ body{
   <div class="panel">
     <div class="over-label" style="color:var(--cyan);text-shadow:0 0 16px rgba(125,249,255,.9)">PAUSED</div>
     <button class="btn" id="btn-resume"></button>
+    <div class="vol-box" id="vol-box">
+      <label><span id="vol-m-lbl">MUSIC</span><input type="range" id="vol-m" min="0" max="100" step="5"></label>
+      <label><span id="vol-s-lbl">SFX</span><input type="range" id="vol-s" min="0" max="100" step="5"></label>
+    </div>
     <div class="hint" id="pause-hint"></div>
   </div>
 </div>
@@ -707,6 +734,7 @@ body{
   <div class="panel help-panel">
     <div class="help-title">ORB SKINS</div>
     <div class="skins-desc" id="skins-desc"></div>
+    <canvas id="skin-pv" aria-hidden="true"></canvas>
     <div class="skin-grid" id="skin-grid"></div>
     <button class="btn small" id="btn-skins-close"></button>
   </div>
@@ -775,6 +803,7 @@ function resize(){
   Rbase = Math.min(W, H) * 0.32;
   R = Rbase * S.orbitK;
   makeStars(); // 해상도 변경 시 별 재배치
+  if (typeof FX !== 'undefined' && FX) FX.resize(); // WebGL 후처리 캔버스도 같은 크기로
 }
 window.addEventListener('resize', resize);
 // iOS 사파리: 주소창/툴바 표시 변화와 화면 회전을 실시간 반영
@@ -856,7 +885,7 @@ const L = {
     skinName: { lunar:'루나', nebula:'네뷸라', nova:'노바', ember:'엠버', aurora:'오로라', violet:'바이올렛', solar:'솔라', prism:'프리즘' },
     fbLbl: '피드백', privacyLbl: '개인정보처리방침',
     privacyNote: '플레이 분석·랭킹을 위해 익명 데이터를 수집합니다',
-    resume: '계속하기', pauseHint: '탭하여 재개',
+    resume: '계속하기', pauseHint: '탭하여 재개', volMusic: '음악', volSfx: '효과음',
     msName: { rush:'스파크 러시', bh:'블랙홀', fever:'슈퍼노바 피버', dual:'듀얼 오빗', comet:'혜성' },
     nextEventLbl: '다음 이벤트',
     goalTo: (pts, name) => name + '까지 ' + pts.toLocaleString() + '점',
@@ -941,7 +970,7 @@ const L = {
     skinName: { lunar:'Lunar', nebula:'Nebula', nova:'Nova', ember:'Ember', aurora:'Aurora', violet:'Violet', solar:'Solar', prism:'Prism' },
     fbLbl: 'Feedback', privacyLbl: 'Privacy Policy',
     privacyNote: 'We collect anonymous data for analytics and rankings',
-    resume: 'RESUME', pauseHint: 'Tap to resume',
+    resume: 'RESUME', pauseHint: 'Tap to resume', volMusic: 'MUSIC', volSfx: 'SFX',
     msName: { rush:'Spark Rush', bh:'Black Hole', fever:'Supernova Fever', dual:'Dual Orbit', comet:'Comet' },
     nextEventLbl: 'NEXT EVENT',
     goalTo: (pts, name) => pts.toLocaleString() + ' pts to unlock ' + name,
@@ -1016,6 +1045,7 @@ function applyLang(){
   $('btn-help-close').textContent = d.close;
   $('btn-resume').textContent = d.resume;
   $('pause-hint').textContent = d.pauseHint;
+  $('vol-m-lbl').textContent = d.volMusic; $('vol-s-lbl').textContent = d.volSfx;
   if ($('lbl-share')) $('lbl-share').textContent = d.share;
   if ($('lbl-copy')) $('lbl-copy').textContent = d.copyLink;
   if ($('lbl-rank')) $('lbl-rank').textContent = d.rank;
@@ -1077,11 +1107,29 @@ function track(name, params){
 }
 
 // ---------- 사운드 (Web Audio API, 외부 파일 없음) ----------
+/* T-56 오디오 엔진
+   믹스: [효과음 버스] + [음악 버스 → 로우패스] → 마스터 컴프레서 → 출력
+         두 버스 모두 절차 생성 리버브(ConvolverNode)로 센드
+   음악: 92 BPM, Am9 → Fmaj7 → Cmaj7 → Em7 진행 유지. 게임 상황에 따라 레이어가 마디 경계에서 들어오고 빠짐
+     0 메뉴: 패드 + 쉬머
+     1 플레이: + 베이스 + 킥
+     2 1,000점 이상 또는 콤보 5+: + 하이햇 + 아르페지오
+     3 피버: + 클랩 + 리드
+     블랙홀: 로우패스로 어둡게 + 음정 한 음 내림
+   스파크 획득음은 지금 흐르는 코드의 음으로 양자화되고, 콤보가 오를수록 상행 → 플레이가 연주가 됨 */
 let AC = null;
+let A = null; // { comp, sfx, music, mFilter, verb, verbIn, noise }
+let musicVolU = 1, sfxVolU = 1; // 사용자 볼륨 (0~1)
+try {
+  const m = parseFloat(localStorage.getItem('revolv_vol_m')); if (m >= 0 && m <= 1) musicVolU = m;
+  const s = parseFloat(localStorage.getItem('revolv_vol_s')); if (s >= 0 && s <= 1) sfxVolU = s;
+} catch(e){}
+
 function audioCtx(){
   if (!AC){
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); }
     catch(e){ return null; }
+    buildAudioGraph();
   }
   if (AC.state !== 'running'){ try { AC.resume(); } catch(e){} } // iOS: 'interrupted' 상태도 재개
   ensureMusic(); // 최초 사용자 입력 시 BGM 시작 (자동재생 정책 준수)
@@ -1094,85 +1142,187 @@ for (const ev of ['touchend', 'click']){
     if (AC && AC.state !== 'running'){ try { AC.resume(); } catch(e){} }
   }, { passive: true });
 }
+
+function buildAudioGraph(){
+  const ac = AC;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4;
+  comp.attack.value = 0.004; comp.release.value = 0.22;
+  const out = ac.createGain(); out.gain.value = 0.9;
+  comp.connect(out).connect(ac.destination);
+  // 절차 생성 리버브: 스테레오 노이즈에 지수 감쇠 + 고역 감쇠
+  const len = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++){
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++){
+      const k = i / len, n = Math.random() * 2 - 1;
+      lp += (n - lp) * (0.55 - k * 0.45); // 뒤로 갈수록 어두운 잔향
+      d[i] = lp * Math.pow(1 - k, 2.6) * (i < ac.sampleRate * 0.012 ? i / (ac.sampleRate * 0.012) : 1);
+    }
+  }
+  const verb = ac.createConvolver(); verb.buffer = ir;
+  const verbIn = ac.createGain(); verbIn.gain.value = 1;
+  const verbOut = ac.createGain(); verbOut.gain.value = 0.55;
+  verbIn.connect(verb).connect(verbOut).connect(comp);
+  const sfx = ac.createGain(); sfx.gain.value = sfxVolU; sfx.connect(comp);
+  const mFilter = ac.createBiquadFilter(); mFilter.type = 'lowpass'; mFilter.frequency.value = 18000; mFilter.Q.value = 0.5;
+  const music = ac.createGain(); music.gain.value = 0;
+  music.connect(mFilter).connect(comp);
+  // 공용 노이즈 버퍼 (1초)
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  A = { comp, sfx, music, mFilter, verbIn, noise: nb };
+}
+
 // ---------- 음소거 ----------
 let muted = false;
 try { muted = localStorage.getItem('revolv_mute') === '1'; } catch(e){}
 
-// 단일 톤: 주파수, 길이, 파형, 볼륨, (선택) 슬라이드 목표 주파수
-function tone(freq, dur, type, vol, slideTo){
+// 오브 위치 → 스테레오 팬 (-0.6 ~ 0.6)
+function orbPan(){
+  try { const p = pPos(); return clamp((p.x - CX) / Math.max(R, 1), -1, 1) * 0.6; } catch(e){ return 0; }
+}
+// 출력 체인: (팬) → 버스 + 리버브 센드
+function sfxOut(node, pan, send){
+  let n = node;
+  if (pan && AC.createStereoPanner){ const p = AC.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
+  n.connect(A.sfx);
+  if (send){ const s = AC.createGain(); s.gain.value = send; n.connect(s); s.connect(A.verbIn); }
+}
+// 범용 보이스: 어택-디케이 엔벨로프 + 선택적 피치 슬라이드·필터
+function voice(o){
   if (muted) return;
-  const ac = audioCtx(); if (!ac) return;
-  const t = ac.currentTime;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+  const ac = audioCtx(); if (!ac || !A) return;
+  const t = ac.currentTime + (o.at || 0);
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(o.f, t);
+  if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + (o.slide || o.dur));
+  if (o.det) osc.detune.value = o.det;
+  const atk = o.atk || 0.006;
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + dur + 0.05);
+  g.gain.exponentialRampToValueAtTime(o.vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  osc.connect(g);
+  let n = g;
+  if (o.lp){ const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t);
+    if (o.lp2) f.frequency.exponentialRampToValueAtTime(o.lp2, t + o.dur); g.connect(f); n = f; }
+  sfxOut(n, o.pan || 0, o.send || 0);
+  osc.start(t); osc.stop(t + o.dur + 0.05);
 }
-// 노이즈 버스트 (충돌음용)
-function noiseBurst(dur, vol){
+// 필터 노이즈: 타격·바람·폭발 질감
+function noise(o){
   if (muted) return;
-  const ac = audioCtx(); if (!ac) return;
-  const t = ac.currentTime;
-  const len = Math.floor(ac.sampleRate * dur);
-  const buf = ac.createBuffer(1, len, ac.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = ac.createBufferSource(); src.buffer = buf;
-  const g = ac.createGain(); g.gain.value = vol;
-  const f = ac.createBiquadFilter(); f.type = 'lowpass';
-  f.frequency.setValueAtTime(2400, t);
-  f.frequency.exponentialRampToValueAtTime(120, t + dur);
-  src.connect(f).connect(g).connect(ac.destination);
-  src.start(t);
+  const ac = audioCtx(); if (!ac || !A) return;
+  const t = ac.currentTime + (o.at || 0);
+  const src = ac.createBufferSource(); src.buffer = A.noise; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = o.ft || 'lowpass'; f.Q.value = o.q || 0.8;
+  f.frequency.setValueAtTime(o.f, t);
+  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = ac.createGain();
+  const atk = o.atk || 0.004;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  src.connect(f).connect(g);
+  sfxOut(g, o.pan || 0, o.send || 0);
+  src.start(t, Math.random() * 0.5); src.stop(t + o.dur + 0.05);
 }
-const sndClick   = () => tone(300, 0.07, 'square', 0.12);
-const sndReverse = () => tone(170, 0.05, 'triangle', 0.09);
+// 기존 호출부 호환용 단일 톤 (마일스톤·카운트다운 등)
+function tone(freq, dur, type, vol, slideTo){
+  voice({ f: freq, f2: slideTo, dur, type, vol: vol * 0.8, send: 0.18 });
+}
+function noiseBurst(dur, vol){ noise({ f: 2400, f2: 120, dur, vol }); }
+
+// ---------- 효과음 ----------
+const sndClick = () => { voice({ f: 1250, f2: 900, dur: 0.05, type: 'triangle', vol: 0.07 }); noise({ f: 5000, ft: 'highpass', dur: 0.025, vol: 0.03 }); };
+function sndReverse(){
+  const pan = orbPan();
+  noise({ f: 3200, ft: 'bandpass', q: 1.4, dur: 0.035, vol: 0.075, pan });
+  voice({ f: 240, f2: 380, slide: 0.05, dur: 0.08, type: 'triangle', vol: 0.095, pan, send: 0.08 });
+}
 function sndStart(){
-  [330, 440, 660].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.2), i * 85));
+  noise({ f: 300, f2: 5000, ft: 'bandpass', q: 1.2, dur: 0.45, atk: 0.3, vol: 0.06, send: 0.3 });
+  [57, 64, 69, 72].forEach((m, i) => voice({ at: 0.16 + i * 0.06, f: mtof(m), dur: 0.5, type: 'triangle', vol: 0.09, send: 0.35 }));
 }
+// 스파크: 지금 흐르는 코드의 구성음으로 상행 (콤보 = 음계 위치)
 function sndCollect(combo){
-  // 콤보가 오를수록 음이 올라가 긴장감을 강화
-  const f = 440 * Math.pow(1.059, Math.min(combo, 20));
-  tone(f, 0.12, 'sine', 0.2, f * 1.5);
-  tone(f * 2, 0.08, 'sine', 0.06);
+  const ch = CHORDS[currentChord()];
+  const ladder = [];
+  for (let o = 0; o < 3; o++) for (const m of ch.tones) ladder.push(m + 12 + o * 12);
+  ladder.sort((a, b) => a - b);
+  const m = ladder[Math.min(Math.max(combo, 1) - 1, ladder.length - 1)];
+  const pan = orbPan(), f = mtof(m) * (bhDetune() ? 0.944 : 1);
+  voice({ f, dur: 0.32, type: 'triangle', vol: 0.18, pan, send: 0.32 });
+  voice({ f: f * 2, dur: 0.18, type: 'sine', vol: 0.07, pan, send: 0.3 });
+  voice({ f: f * 3.01, dur: 0.09, type: 'sine', vol: 0.025, pan });
+  if (combo >= 8) voice({ at: 0.05, f: f * 1.5, dur: 0.26, type: 'sine', vol: 0.04, pan, send: 0.5 }); // 고콤보: 5도 화음 반짝임
 }
 function sndDeath(){
-  noiseBurst(0.4, 0.35);
-  tone(200, 0.5, 'sawtooth', 0.22, 50);
+  const pan = orbPan();
+  voice({ f: 140, f2: 32, dur: 0.9, type: 'sine', vol: 0.36 });                       // 저음 붐
+  noise({ f: 3800, f2: 90, dur: 0.7, vol: 0.26, pan, send: 0.35 });                    // 파쇄
+  voice({ f: 420, f2: 60, dur: 0.6, type: 'sawtooth', vol: 0.09, lp: 2200, lp2: 200, pan, send: 0.3 }); // 하강 비명
+  noise({ at: 0.03, f: 7000, ft: 'highpass', dur: 0.35, vol: 0.05, pan: -pan, send: 0.5 });              // 파편 반짝임
 }
 function sndGameOver(){
-  [392, 311, 233, 155].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.16), i * 130));
+  [76, 72, 69, 64].forEach((m, i) => voice({ at: i * 0.16, f: mtof(m), dur: 0.7, type: 'triangle', vol: 0.08, send: 0.5 }));
+  voice({ at: 0.5, f: mtof(45), dur: 1.6, type: 'sine', vol: 0.09, atk: 0.1 });
 }
 function sndRecord(){
-  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.18), i * 95));
+  [72, 76, 79, 84, 88].forEach((m, i) => {
+    voice({ at: i * 0.09, f: mtof(m), dur: 0.45, type: 'triangle', vol: 0.1, send: 0.45 });
+    voice({ at: i * 0.09, f: mtof(m + 12), dur: 0.25, type: 'sine', vol: 0.035, send: 0.5 });
+  });
+  noise({ at: 0.36, f: 9000, ft: 'highpass', dur: 1.2, vol: 0.05, send: 0.6 });
 }
-// 스킬 / 블랙홀 효과음
-function sndShield(){ tone(520, 0.3, 'sine', 0.16, 1040); tone(780, 0.25, 'sine', 0.08, 1560); }
-function sndShieldEnd(){ tone(500, 0.14, 'triangle', 0.1, 250); }
-function sndMagnet(){ tone(200, 0.35, 'sawtooth', 0.1, 900); tone(400, 0.3, 'sine', 0.08, 1200); }
-function sndBlock(){ tone(140, 0.1, 'square', 0.15); noiseBurst(0.08, 0.12); }
-function sndBlackhole(){ tone(130, 1.1, 'sawtooth', 0.18, 35); noiseBurst(0.6, 0.14); }
-function sndBHEnd(){ tone(80, 0.4, 'sine', 0.12, 330); }
+function sndShield(){
+  voice({ f: mtof(76), dur: 0.9, type: 'sine', vol: 0.11, send: 0.5 });
+  voice({ f: mtof(83), dur: 0.8, type: 'sine', vol: 0.06, det: 6, send: 0.5 });
+  voice({ f: mtof(88), dur: 0.6, type: 'triangle', vol: 0.04, send: 0.6 });
+  noise({ f: 1200, f2: 8000, ft: 'bandpass', q: 2, dur: 0.35, vol: 0.04, send: 0.3 });
+}
+function sndShieldEnd(){ voice({ f: mtof(76), f2: mtof(64), dur: 0.25, type: 'triangle', vol: 0.07, send: 0.3 }); }
+function sndMagnet(){
+  noise({ f: 200, f2: 3000, ft: 'bandpass', q: 3, dur: 0.45, atk: 0.2, vol: 0.12, send: 0.25 });
+  voice({ f: 110, f2: 440, dur: 0.45, type: 'sawtooth', vol: 0.085, lp: 600, lp2: 2400, send: 0.2 });
+}
+function sndBlock(){
+  const pan = orbPan();
+  voice({ f: 880, dur: 0.35, type: 'square', vol: 0.05, lp: 3000, pan, send: 0.4 });
+  voice({ f: 1318, dur: 0.3, type: 'sine', vol: 0.06, pan, send: 0.4 });
+  noise({ f: 2500, ft: 'bandpass', q: 3, dur: 0.12, vol: 0.12, pan });
+}
+function sndBlackhole(){
+  voice({ f: 90, f2: 28, dur: 1.8, type: 'sawtooth', vol: 0.14, lp: 900, lp2: 90, send: 0.4 });
+  voice({ f: 55, dur: 1.8, type: 'sine', vol: 0.2, atk: 0.2 });
+  noise({ f: 6000, f2: 150, dur: 1.4, atk: 0.5, vol: 0.12, send: 0.5 }); // 빨려 드는 바람
+}
+function sndBHEnd(){
+  voice({ f: 70, f2: 330, dur: 0.6, type: 'sine', vol: 0.12 });
+  noise({ f: 200, f2: 5000, ft: 'bandpass', q: 1, dur: 0.5, atk: 0.3, vol: 0.06, send: 0.4 });
+}
 function sndFever(){
-  [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.17), i * 70));
+  noise({ f: 400, f2: 9000, ft: 'bandpass', q: 0.9, dur: 0.6, atk: 0.4, vol: 0.09, send: 0.4 }); // 상승 스윕
+  noise({ at: 0.45, f: 7000, ft: 'highpass', dur: 1.4, vol: 0.08, send: 0.5 });                   // 크래시
+  voice({ at: 0.45, f: 65, f2: 40, dur: 0.5, type: 'sine', vol: 0.3 });                            // 임팩트
+  [69, 72, 76, 79, 84].forEach((m, i) => voice({ at: 0.45 + i * 0.05, f: mtof(m), dur: 0.6, type: 'sawtooth', vol: 0.035, lp: 4000, send: 0.4 }));
 }
-function sndFeverEnd(){ tone(880, 0.2, 'sine', 0.1, 440); }
-function sndCometWarn(){ tone(1100, 0.09, 'square', 0.1); setTimeout(() => tone(1100, 0.09, 'square', 0.1), 140); }
-function sndSwitch(){ tone(300, 0.09, 'triangle', 0.12, 520); }
+function sndFeverEnd(){ voice({ f: mtof(81), f2: mtof(69), dur: 0.4, type: 'triangle', vol: 0.08, send: 0.4 }); }
+function sndCometWarn(){
+  [0, 0.15].forEach(at => { voice({ at, f: 1320, dur: 0.1, type: 'square', vol: 0.05, lp: 3500 }); voice({ at, f: 1980, dur: 0.08, type: 'sine', vol: 0.04 }); });
+}
+function sndSwitch(){
+  const pan = orbPan();
+  noise({ f: 600, f2: 4000, ft: 'bandpass', q: 1.5, dur: 0.18, atk: 0.06, vol: 0.1, pan, send: 0.2 });
+  voice({ f: 330, f2: 660, dur: 0.16, type: 'triangle', vol: 0.11, pan, send: 0.25 });
+}
 
 /* ============================================================
-   BGM — 절차 생성 앰비언트 신스 (외부 파일 없음)
-   구성: 디튠 소우 패드(로우패스) + 서브 베이스 + 트라이앵글
-   아르페지오(점8분 딜레이 + 피드백) + 하이 쉬머
-   난이도↑ → 필터 개방(밝아짐), 블랙홀 중 → 어두워짐
+   BGM — 절차 생성 적응형 신스웨이브 (외부 파일 없음)
    ============================================================ */
 const MUSIC_VOL = 0.22;
-const BPM = 72, BAR = (60 / BPM) * 4; // 한 마디 ≈ 3.33초
+const BPM = 92, BEAT = 60 / BPM, STEP16 = BEAT / 4, BAR = BEAT * 4;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 // 코드 진행: Am9 → Fmaj7 → Cmaj7 → Em7 (몽환적 순환)
 const CHORDS = [
@@ -1183,93 +1333,163 @@ const CHORDS = [
 ];
 let musicOn = true;
 try { musicOn = localStorage.getItem('revolv_music') !== '0'; } catch(e){}
-let musicReady = false, musicGain = null, padFilter = null, delaySend = null;
-let nextBarT = 0, barIdx = 0;
+let musicReady = false;
+const MUS = { step: 0, next: 0, bars: [], layer: 0, force: null, forceBH: false, L: null, delay: null, bh: false };
+window.__music = MUS; // 미리보기 사운드 테스트 패널용 (force: 레이어 강제)
+
+function musicLayerTarget(){
+  if (MUS.force !== null) return MUS.force;
+  if (S.mode !== 'playing') return 0;
+  if (S.feverT > 0) return 3;
+  if (S.score >= 1000 || S.combo >= 5) return 2;
+  return 1;
+}
+function currentChord(){
+  if (!AC || !MUS.bars.length) return 0;
+  const now = AC.currentTime; let idx = MUS.bars[0].idx;
+  for (const b of MUS.bars) if (b.t <= now) idx = b.idx;
+  return idx;
+}
+const bhDetune = () => !!(MUS.forceBH || (S && S.bhActive));
 
 function ensureMusic(){
-  if (musicReady || !AC) return;
+  if (musicReady || !AC || !A) return;
   musicReady = true;
-  musicGain = AC.createGain();
-  musicGain.gain.value = 0;
-  musicGain.connect(AC.destination);
-  // 패드 전용 로우패스 (난이도에 따라 개방)
-  padFilter = AC.createBiquadFilter();
-  padFilter.type = 'lowpass'; padFilter.frequency.value = 560; padFilter.Q.value = 0.7;
-  padFilter.connect(musicGain);
-  // 점8분 딜레이 + 피드백 (몽환감의 핵심)
-  delaySend = AC.createGain(); delaySend.gain.value = 0.5;
-  const dly = AC.createDelay(1.0); dly.delayTime.value = (BAR / 8) * 1.5;
-  const fb  = AC.createGain(); fb.gain.value = 0.38;
-  const wet = AC.createGain(); wet.gain.value = 0.6;
-  delaySend.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(musicGain);
-  nextBarT = AC.currentTime + 0.1; barIdx = 0;
-  setInterval(musicLoop, 300); // 룩어헤드 스케줄러
+  const L = {};
+  // 사이드체인 덕: 킥이 칠 때 패드·베이스가 살짝 숨을 쉼
+  L.duck = AC.createGain(); L.duck.connect(A.music);
+  for (const k of ['pad', 'bass', 'kick', 'hat', 'arp', 'clap', 'lead']){
+    L[k] = AC.createGain(); L[k].gain.value = k === 'pad' ? 1 : 0;
+    L[k].connect(k === 'pad' || k === 'bass' ? L.duck : A.music);
+  }
+  L.bassF = AC.createBiquadFilter(); L.bassF.type = 'lowpass'; L.bassF.frequency.value = 650; L.bassF.Q.value = 2;
+  L.bassF.connect(L.bass);
+  // 패드 전용 로우패스 + 리버브 센드
+  L.padF = AC.createBiquadFilter(); L.padF.type = 'lowpass'; L.padF.frequency.value = 900; L.padF.Q.value = 0.6;
+  L.padF.connect(L.pad);
+  const pv = AC.createGain(); pv.gain.value = 0.5; L.pad.connect(pv); pv.connect(A.verbIn);
+  // 점8분 딜레이 (아르페지오·리드)
+  const dl = AC.createDelay(1.5); dl.delayTime.value = BEAT * 0.75;
+  const fb = AC.createGain(); fb.gain.value = 0.36;
+  const wet = AC.createGain(); wet.gain.value = 0.45;
+  const dlf = AC.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2800;
+  dl.connect(dlf).connect(fb).connect(dl); dlf.connect(wet).connect(A.music);
+  MUS.delay = dl; MUS.L = L;
+  MUS.next = AC.currentTime + 0.12; MUS.step = 0;
+  setInterval(musicTick, 90); // 룩어헤드 스케줄러
   applyMusicVol(1.5);
 }
-function musicLoop(){
-  if (!AC) return;
-  if (!musicOn){ nextBarT = Math.max(nextBarT, AC.currentTime + 0.1); return; }
-  while (nextBarT < AC.currentTime + 1.6){
-    scheduleBar(nextBarT, CHORDS[barIdx % CHORDS.length]);
-    barIdx++;
-    nextBarT += BAR;
+function musicTick(){
+  if (!AC || !MUS.L) return;
+  if (!musicOn){ MUS.next = Math.max(MUS.next, AC.currentTime + 0.1); return; }
+  while (MUS.next < AC.currentTime + 0.35){
+    musicStep(MUS.step, MUS.next);
+    MUS.step++; MUS.next += STEP16;
   }
 }
-function scheduleBar(t0, ch){
-  // 필터: 난이도로 개방, 블랙홀 중 어둡게
-  const cutoff = clamp(520 + difficulty() * 115 + (S.feverT > 0 ? 650 : 0), 520, 2600) * (S.bhActive ? 0.55 : 1);
-  padFilter.frequency.setTargetAtTime(cutoff, t0, 0.6);
-  // --- 패드: 3화음 × 디튠 페어 ---
-  for (let i = 0; i < 3; i++){
-    const f = mtof(ch.tones[i]);
-    for (const det of [-5, 5]){
-      const o = AC.createOscillator(), g = AC.createGain();
-      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.026, t0 + BAR * 0.35);
-      g.gain.linearRampToValueAtTime(0.0001, t0 + BAR * 1.05);
-      o.connect(g).connect(padFilter);
-      o.start(t0); o.stop(t0 + BAR * 1.1);
+// 음악 보이스 (레이어 노드로 출력)
+function mv(dest, t, f, dur, type, vol, atk, rel, det){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + (atk || 0.005));
+  g.gain.setValueAtTime(vol, t + Math.max(atk || 0.005, dur - (rel || dur * 0.6)));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(dest);
+  o.start(t); o.stop(t + dur + 0.05);
+  return g;
+}
+function mnoise(dest, t, dur, vol, ft, f, q){
+  const s = AC.createBufferSource(); s.buffer = A.noise;
+  const fl = AC.createBiquadFilter(); fl.type = ft; fl.frequency.value = f; fl.Q.value = q || 0.7;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl).connect(g).connect(dest);
+  s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.02);
+}
+const ARP = [0, 2, 1, 3, 2, 4, 3, 1, 0, 2, 4, 2, 3, 1, 2, 4];
+const LEAD = [ // 피버 리드 모티프 (코드 구성음 인덱스, -1 = 쉼)
+  [4, -1, -1, 3, -1, 2, -1, -1, 3, -1, 4, -1, -1, -1, 2, -1],
+  [3, -1, -1, 4, -1, 3, -1, 2, -1, -1, 1, -1, 2, -1, -1, -1],
+];
+function musicStep(step, t){
+  const L = MUS.L, s = step % 16, barN = Math.floor(step / 16);
+  const idx = barN % CHORDS.length, ch = CHORDS[idx];
+  const tr = MUS.bh ? -2 : 0; // 블랙홀: 한 음 내림
+  const F = m => mtof(m + tr);
+  if (s === 0){
+    // 마디 경계: 코드 기록 + 레이어 전환 + 필터
+    MUS.bars.push({ t, idx }); if (MUS.bars.length > 6) MUS.bars.shift();
+    MUS.bh = bhDetune();
+    const lv = musicLayerTarget(); MUS.layer = lv;
+    const set = (k, on, v) => L[k].gain.setTargetAtTime(on ? (v || 1) : 0, t, 0.35);
+    set('bass', lv >= 1); set('kick', lv >= 1);
+    set('hat', lv >= 2); set('arp', lv >= 2, lv >= 3 ? 1 : 0.85);
+    set('clap', lv >= 3); set('lead', lv >= 3);
+    const playing = S.mode === 'playing' || MUS.force !== null;
+    L.padF.frequency.setTargetAtTime((playing ? 1100 + lv * 450 : 800), t, 0.8);
+    A.mFilter.frequency.setTargetAtTime(MUS.bh ? 650 : 18000, t, MUS.bh ? 0.25 : 0.6);
+    // 패드: 4음 × 디튠 페어 쏘우, 느린 어택
+    for (let i = 0; i < 4; i++){
+      const f = F(ch.tones[i]);
+      mv(L.padF, t, f, BAR * 1.08, 'sawtooth', 0.018, BAR * 0.3, BAR * 0.5, -7);
+      mv(L.padF, t, f, BAR * 1.08, 'sawtooth', 0.018, BAR * 0.3, BAR * 0.5, 7);
+    }
+    mv(L.pad, t, F(ch.root + 12), BAR * 1.05, 'sine', 0.05, 0.3, BAR * 0.5); // 따뜻한 저역
+    if (barN % 2 === 0) mv(L.pad, t + BEAT, F(ch.tones[4] + 12), BAR * 1.6, 'sine', 0.014, BAR * 0.5, BAR); // 쉬머
+  }
+  // 베이스: 8분 펄스 (옥타브 바운스), 사이드체인 느낌으로 박마다 숨쉬기
+  if (s % 2 === 0){
+    const oct = (s % 8 === 6) ? 12 : 0;
+    mv(L.bassF, t, F(ch.root + oct), STEP16 * 1.8, 'sawtooth', 0.08, 0.004, STEP16);
+  }
+  if (s % 2 === 0) mv(L.bass, t, F(ch.root - 12), STEP16 * 1.8, 'sine', 0.09, 0.004, STEP16);
+  // 킥: 4분 (four on the floor)
+  if (s % 4 === 0){
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g).connect(L.kick); o.start(t); o.stop(t + 0.35);
+    if (MUS.layer >= 1){ // 사이드체인
+      L.duck.gain.setValueAtTime(0.5, t + 0.005);
+      L.duck.gain.linearRampToValueAtTime(1, t + BEAT * 0.7);
     }
   }
-  // --- 서브 베이스 ---
-  const b = AC.createOscillator(), bg = AC.createGain();
-  b.type = 'sine'; b.frequency.value = mtof(ch.root);
-  bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.linearRampToValueAtTime(0.085, t0 + 0.12);
-  bg.gain.setValueAtTime(0.085, t0 + BAR * 0.6);
-  bg.gain.linearRampToValueAtTime(0.0001, t0 + BAR);
-  b.connect(bg).connect(musicGain);
-  b.start(t0); b.stop(t0 + BAR + 0.05);
-  // --- 아르페지오 (8분음표, 딜레이 센드) ---
-  const pat = [0, 2, 4, 3, 1, 4, 2, 3];
-  for (let i = 0; i < 8; i++){
-    if (Math.random() < 0.15) continue; // 가끔 쉼표 — 기계적이지 않게
-    const t = t0 + i * (BAR / 8);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'triangle';
-    o.frequency.value = mtof(ch.tones[pat[i]] + 12);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.05, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-    o.connect(g);
-    g.connect(musicGain);
-    g.connect(delaySend);
-    o.start(t); o.stop(t + 0.55);
+  // 하이햇: 오프비트 8분 + 피버엔 16분
+  if (s % 4 === 2) mnoise(L.hat, t, 0.05, 0.07, 'highpass', 8000);
+  else if (MUS.layer >= 3 && s % 2 === 1) mnoise(L.hat, t, 0.03, 0.03, 'highpass', 9500);
+  // 클랩: 2·4박
+  if (s === 4 || s === 12){ mnoise(L.clap, t, 0.16, 0.13, 'bandpass', 1500, 0.9); mnoise(L.clap, t + 0.012, 0.12, 0.08, 'bandpass', 2400, 1.2); }
+  // 아르페지오: 16분, 딜레이 센드
+  {
+    const m = ch.tones[ARP[s]] + 12, d = MUS.layer >= 3 ? 1 : (s % 2 === 0 ? 1 : 0.6);
+    const g = mv(L.arp, t, F(m), STEP16 * 1.6, 'square', 0.022 * d, 0.003, STEP16);
+    const sd = AC.createGain(); sd.gain.value = 0.6; g.connect(sd); sd.connect(MUS.delay);
   }
-  // --- 하이 쉬머 (두 마디에 한 번, 긴 잔향) ---
-  if (barIdx % 2 === 0){
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine'; o.frequency.value = mtof(ch.tones[4] + 12);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.016, t0 + BAR * 0.5);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + BAR * 2);
-    o.connect(g).connect(musicGain);
-    o.start(t0); o.stop(t0 + BAR * 2 + 0.1);
+  // 리드: 피버 전용 모티프
+  {
+    const n = LEAD[barN % 2][s];
+    if (n >= 0){
+      const f = F(ch.tones[n] + 12);
+      const g1 = mv(L.lead, t, f, STEP16 * 3.2, 'sawtooth', 0.03, 0.01, STEP16 * 2, -6);
+      const g2 = mv(L.lead, t, f, STEP16 * 3.2, 'square', 0.02, 0.01, STEP16 * 2, 6);
+      const sd = AC.createGain(); sd.gain.value = 0.5; g1.connect(sd); g2.connect(sd); sd.connect(MUS.delay);
+    }
   }
 }
 function setMusicVol(v, t){
-  if (musicGain && AC) musicGain.gain.setTargetAtTime(v, AC.currentTime, t || 0.3);
+  if (A && AC) A.music.gain.setTargetAtTime(v * musicVolU * 2.6, AC.currentTime, t || 0.3);
+}
+function setSfxVol(v){
+  sfxVolU = clamp(v, 0, 1);
+  try { localStorage.setItem('revolv_vol_s', String(sfxVolU)); } catch(e){}
+  if (A && AC) A.sfx.gain.setTargetAtTime(sfxVolU, AC.currentTime, 0.05);
+}
+function setMusicUserVol(v){
+  musicVolU = clamp(v, 0, 1);
+  try { localStorage.setItem('revolv_vol_m', String(musicVolU)); } catch(e){}
+  applyMusicVol(0.1);
 }
 function toggleMusic(){
   musicOn = !musicOn;
@@ -1279,110 +1499,9 @@ function toggleMusic(){
   applyMusicVol(musicOn ? undefined : 0.2); // 음소거 중이면 applyMusicVol이 0을 유지
 }
 
-/* ============================================================
-   BGM — 절차적 앰비언트 음악 (외부 파일 없음)
-   구성: 느린 패드(디튠 2겹) + 사인 베이스 + 에코 아르페지오 + 고음 스파클
-   진행: Am7 → Fmaj7 → Cmaj7 → Em7 (몽환적 4코드 루프, 약 15초 주기)
-   난이도가 오르면 필터가 밝아지고, 블랙홀 중엔 어둡게 잠깁니다.
-   ============================================================ */
-const BGM_VOL = 0.16;
-const BGM_STEP = 0.235; // 8분음표 길이 (약 64 BPM 셔플감)
-// 음정은 A4(440Hz) 기준 반음 오프셋으로 표기
-const noteF = semi => 440 * Math.pow(2, semi / 12);
-const PROG = [
-  { bass: -24, pad: [-12, -9, -5],  arp: [-9, -5, -2, 3]  },  // Am7  (+C5)
-  { bass: -28, pad: [-16, -12, -9], arp: [-12, -9, -5, 0] },  // Fmaj7(+A4)
-  { bass: -21, pad: [-9, -5, -2],   arp: [-5, -2, 2, 7]   },  // Cmaj7(+E5)
-  { bass: -29, pad: [-17, -14, -10],arp: [-10, -7, -2, 5] },  // Em7  (+D5)
-];
-const ARP_PAT = [0,2,1,3, 2,0,3,1, 0,2,1,3, 2,3,1,2];
-
-const BGM = { on: false, timer: null, next: 0, step: 0, nodes: null };
-
-function bgmVoice(freq, t0, dur, type, vol, dest, attack){
-  const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.value = freq;
-  const a = attack || 0.02;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(dest);
-  o.start(t0); o.stop(t0 + dur + 0.1);
-}
-
-function bgmStart(){
-  const ac = audioCtx(); if (!ac || BGM.on) return;
-  if (!BGM.nodes){
-    const master = ac.createGain();
-    master.gain.value = muted ? 0 : BGM_VOL;
-    const filter = ac.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 1000; filter.Q.value = 0.6;
-    const delay = ac.createDelay(1); delay.delayTime.value = 0.34;
-    const fb = ac.createGain(); fb.gain.value = 0.38; // 에코 피드백
-    delay.connect(fb).connect(delay);
-    delay.connect(filter);
-    filter.connect(master).connect(ac.destination);
-    BGM.nodes = { master, filter, delay, dry: filter };
-  }
-  BGM.on = true;
-  BGM.step = 0;
-  BGM.next = ac.currentTime + 0.1;
-  BGM.nodes.master.gain.setTargetAtTime(muted ? 0 : BGM_VOL, ac.currentTime, 0.4);
-  BGM.timer = setInterval(bgmTick, 60);
-}
-
-function bgmStop(fade){
-  if (!BGM.on) return;
-  BGM.on = false;
-  clearInterval(BGM.timer);
-  if (BGM.nodes && AC) BGM.nodes.master.gain.setTargetAtTime(0, AC.currentTime, fade || 0.5);
-}
-
-// 룩어헤드 스케줄러: 0.35초 앞까지 미리 예약해 타이밍 안정성 확보
-function bgmTick(){
-  if (!AC || !BGM.on) return;
-  while (BGM.next < AC.currentTime + 0.35){
-    bgmScheduleStep(BGM.step, BGM.next);
-    BGM.step++;
-    BGM.next += BGM_STEP;
-  }
-}
-
-function bgmScheduleStep(step, t){
-  const n = BGM.nodes;
-  const lvl = difficulty();
-  const ch = PROG[Math.floor(step / 16) % PROG.length];
-  const loc = step % 16;
-
-  if (loc === 0){
-    // 필터 밝기: 레벨이 오르면 밝게, 블랙홀 중에는 어둡게 잠김
-    const cut = S.bhActive ? 520 : 1000 + lvl * 130;
-    n.filter.frequency.setTargetAtTime(cut, t, 0.8);
-    // 패드: 디튠 2겹 × 3음 (느린 어택으로 몽환감)
-    for (const s of ch.pad){
-      const f = noteF(s);
-      bgmVoice(f,         t, 4.4, 'triangle', 0.05, n.dry, 1.4);
-      bgmVoice(f * 1.005, t, 4.4, 'sawtooth', 0.018, n.dry, 1.7);
-    }
-    // 베이스
-    bgmVoice(noteF(ch.bass), t, 3.6, 'sine', 0.1, n.dry, 0.4);
-  }
-  // 아르페지오: 에코 딜레이를 타고 흩어짐. 레벨↑ = 밀도↑
-  if (Math.random() < 0.55 + lvl * 0.03){
-    const oct = (loc % 8 === 6) ? 12 : 0; // 가끔 한 옥타브 위로 도약
-    const f = noteF(ch.arp[ARP_PAT[loc]] + oct);
-    bgmVoice(f, t, 0.5, 'sine', 0.07, n.delay, 0.01);
-    bgmVoice(f, t, 0.5, 'triangle', 0.028, n.dry, 0.01);
-  }
-  // 스파클: 드물게 반짝이는 고음
-  if (loc === 12 && Math.random() < 0.4){
-    bgmVoice(noteF(ch.arp[3] + 24), t, 1.3, 'sine', 0.024, n.delay, 0.06);
-  }
-}
-
 // ---------- 음소거 토글 ----------
 // 🔊 버튼 = 전체 음소거(효과음 + BGM). ♪ 버튼(musicOn)은 BGM만 별도 토글.
-// 효과음은 tone()/noiseBurst()에서 muted 플래그를 직접 확인하므로 여기선 BGM 볼륨만 처리.
+// 효과음은 voice()/noise()에서 muted 플래그를 직접 확인하므로 여기선 BGM 볼륨만 처리.
 function setMuted(m){
   muted = m;
   if ($('btn-sound')) $('btn-sound').textContent = m ? '🔇' : '🔊';
@@ -1478,6 +1597,9 @@ let stars = [];     // 배경 별 {x,y,z,tw}
 let shakeT = 0, shakeMag = 0;   // 화면 흔들림
 let flashA = 0, flashColor = '255,45,120'; // 화면 플래시
 let ringPulse = 0;              // 궤도 링 펄스
+let camPunch = 0, camCombo = 0;  // T-55 카메라: 이벤트 펀치 줌 / 고콤보 미세 줌인
+let slowT = 0;                  // T-55 사망 슬로모션 남은 시간(실시간)
+let dualAnim = 1;               // T-55 듀얼 오빗 링 펼침 진행(0→1)
 let hueShift = 0;               // 레벨업 시 배경 색조 변화
 let spikeSpawnT = 0;            // 스파이크 스폰 타이머
 let spikeGrace = 0;             // 스파이크 스폰 유예 (듀얼 오빗 해금 직후)
@@ -1551,20 +1673,77 @@ function spawnComet(){
 }
 
 // ---------- 이펙트 생성 ----------
-function burst(x, y, color, n, speed){
+// T-55 파티클: dot(빛 알갱이) · streak(속도 방향 빛줄기) · shard(회전하는 파편)
+//   opt: { streak: 빛줄기 비율, g: 중력(px/s², 음수면 상승), life: [최소,최대], size: [최소,최대], kind }
+function pmax(){ return (typeof FX !== 'undefined' && FX && FX.tier === 'high') ? 700 : 360; }
+function addP(p){
+  if (particles.length >= pmax()) particles.shift();
+  particles.push(p);
+}
+function burst(x, y, color, n, speed, opt){
+  opt = opt || {};
   if (REDUCED) n = Math.floor(n / 2);
+  const lf = opt.life || [0.35, 0.8], sz = opt.size || [1.5, 3.5];
   for (let i = 0; i < n; i++){
     const a = Math.random() * TAU, v = rand(speed * 0.3, speed);
-    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-                     life: rand(0.35, 0.8), max: 0.8,
-                     size: rand(1.5, 3.5), color });
+    const life = rand(lf[0], lf[1]);
+    addP({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life,
+           size: rand(sz[0], sz[1]), color, g: opt.g || 0,
+           k: opt.kind || (Math.random() < (opt.streak || 0) ? 'streak' : 'dot'),
+           rot: Math.random() * TAU, vr: rand(-9, 9) });
   }
+}
+// 빛 알갱이 스프라이트 (색별 캐시) — 원형 글로우 + 흰 심지
+const glowSprites = {};
+function glowSprite(rgb){
+  let c = glowSprites[rgb];
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.18, 'rgba(' + rgb + ',1)');
+  gr.addColorStop(0.45, 'rgba(' + rgb + ',.35)');
+  gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  if (Object.keys(glowSprites).length > 48) for (const k in glowSprites) delete glowSprites[k]; // 프리즘 색 누적 방지
+  return glowSprites[rgb] = c;
+}
+function drawParticles(){
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of particles){
+    const a = clamp(p.life / p.max, 0, 1) * (p.dim || 1);
+    if (p.k === 'streak'){
+      const sp = Math.hypot(p.vx, p.vy), len = clamp(sp * 0.06, 3, 46) * (0.4 + a * 0.6);
+      if (sp < 1) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx / sp * len, p.y - p.vy / sp * len);
+      ctx.strokeStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')';
+      ctx.lineWidth = p.size * 0.7; ctx.lineCap = 'round';
+      ctx.stroke();
+    } else if (p.k === 'shard'){
+      const s = p.size * (0.6 + a * 0.4);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.beginPath(); ctx.moveTo(0, -s * 1.6); ctx.lineTo(s, s); ctx.lineTo(-s * 0.9, s * 0.7); ctx.closePath();
+      ctx.fillStyle = 'rgba(' + p.color + ',' + (a * 0.9).toFixed(3) + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (a * 0.7).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    } else {
+      const s = p.size * 2.4;
+      ctx.globalAlpha = a;
+      ctx.drawImage(glowSprite(p.color), p.x - s, p.y - s, s * 2, s * 2);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
 }
 function popText(x, y, txt, color, size){
   texts.push({ x, y, txt, life: 0.9, max: 0.9, color, size: size || 18 });
 }
 function ripple(x, y, color, max){
   ripples.push({ x, y, r: 6, max: max || 60, life: 0.4, color });
+  // 큰 이벤트(러시·블랙홀·피버·사망 등)는 WebGL 충격파 왜곡도 함께
+  if ((max || 60) >= 120 && typeof FX !== 'undefined' && FX) FX.shock(x, y, max * 1.5, max >= 200 ? 1.2 : 0.8);
 }
 function shake(mag, t){
   if (REDUCED) mag *= 0.3;
@@ -1575,6 +1754,7 @@ function flash(color, a){ flashColor = color; flashA = Math.max(flashA, a); }
 // ---------- 조작: 방향 반전 ----------
 function reverse(){
   P.dir *= -1;
+  camPunch = Math.min(camPunch + 0.014, 0.05);
   if (guide) endGuide(true);
   sndReverse();
   const { x: px, y: py } = pPos();
@@ -1844,7 +2024,7 @@ function startGame(){
   S.collected = 0; S.time = 0; S.level = 0;
   P.angle = -Math.PI / 2; P.dir = 1; P.speed = targetSpeed();
   items = []; particles = []; texts = []; ripples = []; trail = [];
-  spikeSpawnT = 1.4; hueShift = 0;
+  spikeSpawnT = 1.4; hueShift = 0; camPunch = 0; slowT = 0; dualAnim = 1;
   S.shieldGauge = 0; S.shieldT = 0; S.magnetGauge = 0;
   S.nextEvent = FIRST_EVENT_AT; S.eventIdx = 0;
   S.rushT = 0; S.rushDone = false; S.goalFrom = 0;
@@ -1880,15 +2060,182 @@ function die(spike){
   S.mode = 'dying'; S.dyingT = 0;
   $('btn-pause').classList.remove('show');
   const { x: px, y: py } = pPos();
-  burst(px, py, skinCols(curSkin()).rgb, 46, 320);
-  burst(px, py, '255,45,120', 30, 220);
+  const sc = skinCols(curSkin()).rgb;
+  burst(px, py, sc, 40, 320, { streak: 0.4 });
+  burst(px, py, '255,45,120', 26, 220);
+  burst(px, py, sc, 16, 260, { kind: 'shard', life: [0.7, 1.1], size: [3, 6] }); // 오브 파편
+  burst(px, py, '255,255,255', 10, 520, { kind: 'streak', life: [0.25, 0.45], size: [1.5, 2.2] });
   ripple(px, py, '255,45,120', 160);
+  if (typeof FX !== 'undefined' && FX) FX.shock(px, py, 460, 1.5);
+  slowT = REDUCED ? 0 : 0.45; // 0.45초 슬로모션
+  camPunch = 0.06;
   shake(16, 0.55);
   flash('255,45,120', 0.5);
   sndDeath();
   if (!muted && musicOn) setMusicVol(0.04, 0.5); // BGM 덕킹 — 게임오버 연출 강조
   if (navigator.vibrate) { try { navigator.vibrate(80); } catch(e){} }
 }
+
+// 이벤트 문구(캔버스)가 상단 진행 바와 겹치지 않게 잠시 흐리게
+let hushT = 0;
+function hushGoal(){
+  const g = $('goalbar'); if (!g) return;
+  g.classList.add('hush'); clearTimeout(hushT);
+  hushT = setTimeout(() => g.classList.remove('hush'), 1900);
+}
+
+// T-57: 결과 점수 카운트업 (끝에서 착지 연출, 신기록이면 불꽃놀이)
+let countRaf = 0;
+function countUp(el, target, record){
+  cancelAnimationFrame(countRaf);
+  el.classList.remove('land');
+  if (REDUCED || target <= 0){ el.textContent = target; if (record) fireworks(); return; }
+  const dur = clamp(0.5 + Math.log10(target + 1) * 0.12, 0.55, 1.05) * 1000, t0 = performance.now();
+  let lastTick = 0;
+  const step = now => {
+    const k = clamp((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(target * e);
+    if (k < 1){
+      if (now - lastTick > 70 && k < 0.9){ lastTick = now; voice({ f: 1400 + e * 900, dur: 0.03, type: 'sine', vol: 0.025 }); }
+      countRaf = requestAnimationFrame(step);
+    } else {
+      void el.offsetWidth; el.classList.add('land');
+      if (record) fireworks();
+    }
+  };
+  countRaf = requestAnimationFrame(step);
+}
+function fireworks(){
+  if (S.mode !== 'over') return;
+  const cols = ['255,209,102', '125,249,255', '178,107,255', '255,110,200', '90,255,160'];
+  if (typeof FX !== 'undefined' && FX) FX.shock(CX, CY - R * 0.3, Math.max(W, H) * 0.6, 1.1);
+  flash('255,209,102', 0.18);
+  const n = REDUCED ? 2 : 6;
+  for (let i = 0; i < n; i++){
+    setTimeout(() => {
+      if (S.mode !== 'over') return;
+      const x = W * rand(0.15, 0.85), y = H * rand(0.12, 0.45), c = cols[i % cols.length];
+      fwBurst(x, y, c);
+      voice({ f: 90, f2: 50, dur: 0.35, type: 'sine', vol: 0.12, pan: (x / W - 0.5) });
+      noise({ at: 0.02, f: 6000, ft: 'highpass', dur: 0.5, vol: 0.035, pan: (x / W - 0.5), send: 0.4 });
+    }, i * 260 + (i ? rand(0, 120) : 0));
+  }
+}
+
+// 불꽃 전용 레이어: 결과 화면(반투명·블러) 위에 그려야 선명하게 보임
+const FW = { cv: null, ps: [], raf: 0, last: 0 };
+function fwBurst(x, y, c){
+  if (!FW.cv){
+    FW.cv = document.createElement('canvas'); FW.cv.id = 'fw';
+    FW.cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none';
+    document.body.appendChild(FW.cv);
+  }
+  const n = 54;
+  for (let i = 0; i < n; i++){
+    const a = (i / n) * TAU + rand(-0.08, 0.08), v = rand(140, 300), life = rand(0.8, 1.4);
+    FW.ps.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life,
+      c: Math.random() < 0.18 ? '255,255,255' : c, s: rand(1.4, 2.4) });
+  }
+  FW.ps.push({ x, y, px: x, py: y, vx: 0, vy: 0, life: 0.35, max: 0.35, c: '255,255,255', s: 22, core: true });
+  if (!FW.raf){ FW.last = 0; FW.raf = requestAnimationFrame(fwFrame); }
+}
+function fwFrame(now){
+  const cv = FW.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const dt = FW.last ? Math.min(0.05, (now - FW.last) / 1000) : 0.016; FW.last = now;
+  if (S.mode !== 'over') FW.ps.length = 0;
+  c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  for (let i = FW.ps.length - 1; i >= 0; i--){
+    const p = FW.ps[i];
+    p.life -= dt; if (p.life <= 0){ FW.ps.splice(i, 1); continue; }
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.core){ // 터지는 순간의 섬광
+      const r = p.s * (1.6 - a);
+      c.globalAlpha = a; c.drawImage(glowSprite(p.c), p.x - r, p.y - r, r * 2, r * 2); c.globalAlpha = 1; continue;
+    }
+    p.px = p.x; p.py = p.y;
+    p.vx *= 0.985; p.vy = p.vy * 0.985 + 140 * dt; // 공기 저항 + 중력
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    c.beginPath(); c.moveTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045); c.lineTo(p.x, p.y);
+    c.strokeStyle = 'rgba(' + p.c + ',' + (a * 0.85).toFixed(3) + ')'; c.lineWidth = p.s; c.stroke();
+    const s = p.s * 2.6 * (0.6 + a * 0.4), tw = a > 0.25 || Math.random() < 0.5 ? 1 : 0.2; // 끝무렵 반짝임
+    c.globalAlpha = a * tw; c.drawImage(glowSprite(p.c), p.x - s, p.y - s, s * 2, s * 2); c.globalAlpha = 1;
+  }
+  c.globalCompositeOperation = 'source-over';
+  if (FW.ps.length){ FW.raf = requestAnimationFrame(fwFrame); } else { FW.raf = 0; c.clearRect(0, 0, W, H); }
+}
+
+// T-57: 스킨 화면 꼬리 미리보기 — 선택한 스킨의 오브·리본·파티클이 작은 궤도를 돎
+const SkinPV = (() => {
+  let raf = 0, last = 0, ang = 0, acc = 0;
+  const ps = [], tr = [];
+  function frame(now){
+    const cv = $('skin-pv');
+    if (!cv || !$('skins').classList.contains('show')){ raf = 0; return; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    ang += dt * 1.7;
+    const cx = w / 2, cy = h / 2, rx = w * 0.36, ry = h * 0.3;
+    const x = cx + Math.cos(ang) * rx, y = cy + Math.sin(ang) * ry;
+    const back = Math.atan2(-Math.cos(ang) * ry, Math.sin(ang) * rx); // 진행 반대 방향
+    // 궤도와 중심
+    c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.strokeStyle = 'rgba(160,170,255,.22)'; c.lineWidth = 1.2; c.stroke();
+    const cg = c.createRadialGradient(cx, cy, 0, cx, cy, 16); cg.addColorStop(0, 'rgba(200,240,255,.9)'); cg.addColorStop(1, 'rgba(125,200,255,0)');
+    c.fillStyle = cg; c.beginPath(); c.arc(cx, cy, 16, 0, TAU); c.fill();
+    const sk = curSkin(), col = skinCols(sk), f = SKIN_FX[sk.id] || SKIN_FX.nova;
+    // 파티클 방출·갱신 (게임 내 emitSkinFx와 같은 규칙)
+    acc += dt * f.rate * (REDUCED ? 0.4 : 1);
+    while (acc >= 1){
+      acc--;
+      const pc = f.prism ? hslRgb((now / 6 + Math.random() * 60) % 360, 1, 0.65) : f.cols[(Math.random() * f.cols.length) | 0];
+      const a = back + rand(-0.6, 0.6), v = rand(f.sp * 0.4, f.sp) * 0.8;
+      const lf = f.life || [0.35, 0.7], life = rand(lf[0], lf[1]);
+      const side = f.wave ? Math.sin(now / 120) * 32 : 0;
+      ps.push({ x: x + rand(-2, 2), y: y + rand(-2, 2), vx: Math.cos(a) * v + Math.cos(back + Math.PI / 2) * side,
+        vy: Math.sin(a) * v + Math.sin(back + Math.PI / 2) * side, life, max: life, size: rand(f.size[0], f.size[1]) * 0.85,
+        color: pc, g: (f.g || 0) * 0.8, k: Math.random() < (f.streak || 0) ? 'streak' : 'dot' });
+    }
+    if (ps.length > 160) ps.splice(0, ps.length - 160);
+    c.globalCompositeOperation = 'lighter';
+    // 리본 꼬리
+    tr.push({ x, y }); if (tr.length > 20) tr.shift();
+    c.lineCap = 'round';
+    for (let i = 1; i < tr.length; i++){
+      const k = i / tr.length;
+      c.beginPath(); c.moveTo(tr[i - 1].x, tr[i - 1].y); c.lineTo(tr[i].x, tr[i].y);
+      c.strokeStyle = 'rgba(' + col.rgb + ',' + (0.3 * k * k).toFixed(3) + ')'; c.lineWidth = 9 * k; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,' + (0.18 * k * k * k).toFixed(3) + ')'; c.lineWidth = 3 * k; c.stroke();
+    }
+    for (let i = ps.length - 1; i >= 0; i--){
+      const p = ps[i];
+      p.life -= dt; if (p.life <= 0){ ps.splice(i, 1); continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97;
+      const a = clamp(p.life / p.max, 0, 1) * 0.7;
+      if (p.k === 'streak'){
+        const sp = Math.hypot(p.vx, p.vy); if (sp < 1) continue;
+        const len = clamp(sp * 0.06, 3, 30) * (0.4 + a * 0.6);
+        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx / sp * len, p.y - p.vy / sp * len);
+        c.strokeStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')'; c.lineWidth = p.size * 0.7; c.stroke();
+      } else {
+        const s = p.size * 2.4; c.globalAlpha = a;
+        c.drawImage(glowSprite(p.color), p.x - s, p.y - s, s * 2, s * 2); c.globalAlpha = 1;
+      }
+    }
+    c.globalCompositeOperation = 'source-over';
+    // 오브
+    const r = 9, g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r);
+    g.addColorStop(0, '#eef6ff'); g.addColorStop(0.35, col.hi); g.addColorStop(1, col.lo);
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = g;
+    c.shadowColor = 'rgb(' + col.rgb + ')'; c.shadowBlur = 14; c.fill(); c.shadowBlur = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  return { start(){ if (!raf){ last = 0; raf = requestAnimationFrame(frame); } } };
+})();
 
 let overUnlock = null; // 게임오버 화면에 안내 중인 새 스킨
 function showGameOver(){
@@ -1915,7 +2262,7 @@ function showGameOver(){
     $('unlock-dot').style.boxShadow = skinGlow(overUnlock);
   }
   renderSkins(); renderDaily();
-  $('final-score').textContent = S.score;
+  countUp($('final-score'), S.score, isRecord);
   $('final-best').textContent = 'BEST ' + S.best;
   $('new-record').classList.toggle('show', isRecord);
   { const og = document.getElementById('over-goal');
@@ -2258,6 +2605,8 @@ function update(dt){
     const p = particles[i];
     p.x += p.vx * dt; p.y += p.vy * dt;
     p.vx *= (1 - 2.2 * dt); p.vy *= (1 - 2.2 * dt);
+    if (p.g) p.vy += p.g * dt;
+    if (p.vr) p.rot += p.vr * dt;
     p.life -= dt;
     if (p.life <= 0) particles.splice(i, 1);
   }
@@ -2274,6 +2623,10 @@ function update(dt){
   if (shakeT > 0) shakeT -= dt; else shakeMag = 0;
   if (flashA > 0) flashA = Math.max(0, flashA - dt * 1.8);
   if (ringPulse > 0) ringPulse = Math.max(0, ringPulse - dt * 3);
+  camPunch *= Math.exp(-dt * 5);
+  const comboZ = S.mode === 'playing' ? clamp(((S.combo || 1) - 1) / 12, 0, 1) * 0.022 : 0;
+  camCombo += (comboZ - camCombo) * Math.min(1, dt * 2);
+  if (dualAnim < 1) dualAnim = Math.min(1, dualAnim + dt / 0.9);
 
   if (S.mode === 'dying'){
     S.dyingT += dt;
@@ -2286,6 +2639,7 @@ function update(dt){
   if (S.mode === 'menu'){
     P.angle += 0.8 * dt;
     pushTrail();
+    emitSkinFx(dt);
     return;
   }
 
@@ -2294,6 +2648,7 @@ function update(dt){
 
   // ===== 플레이 중 =====
   S.time += dt;
+  emitSkinFx(dt);
 
   // ----- 스킬 게이지 (무적은 7초 주기로 항상 충전) -----
   S.shieldGauge = Math.min(SHIELD_CD, S.shieldGauge + dt);
@@ -2309,8 +2664,15 @@ function update(dt){
   // ----- T-47 스파크 러시: 첫 20초 안팎에 오는 가벼운 보상 이벤트 -----
   if (!S.rushDone && S.score >= RUSH_AT){
     S.rushDone = true; S.rushT = RUSH_DUR; S.goalFrom = RUSH_AT;
-    popText(CX, CY - R - 44, 'SPARK RUSH!', '125,249,255', 24);
+    hushGoal(); popText(CX, CY - R - 44, 'SPARK RUSH!', '125,249,255', 24);
     ripple(CX, CY, '125,249,255', R * 1.5);
+    // 궤도를 따라 터지는 빛줄기 링
+    for (let i = 0; i < 48; i++){
+      const a = i / 48 * TAU, v = rand(120, 260);
+      addP({ x: CX + Math.cos(a) * R, y: CY + Math.sin(a) * R, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+             life: 0.7, max: 0.7, size: 2.2, color: i % 3 ? '125,249,255' : '255,255,255', k: 'streak' });
+    }
+    camPunch = 0.035;
     flash('125,249,255', 0.18);
     shake(4, 0.25);
     sndCollect(6);
@@ -2324,10 +2686,16 @@ function update(dt){
     if (S.eventIdx % 2 === 0){
       // 🕳️ 블랙홀 (3000, 13000, 23000 ...)
       S.bhActive = true; S.bhT = BH_DUR;
-      popText(CX, CY - R - 44, 'BLACK HOLE!', '178,107,255', 24);
+      hushGoal(); popText(CX, CY - R - 44, 'BLACK HOLE!', '178,107,255', 24);
       ripple(CX, CY, '178,107,255', R * 1.6);
       flash('120,60,255', 0.3);
       shake(10, 0.5);
+      camPunch = 0.09; // 빨려 들어가는 줌
+      for (let i = 0; i < 70; i++){ // 바깥에서 중심으로 쏟아지는 입자
+        const a = Math.random() * TAU, d0 = R * rand(1.3, 2.2), v = rand(260, 480);
+        addP({ x: CX + Math.cos(a) * d0, y: CY + Math.sin(a) * d0, vx: -Math.cos(a) * v, vy: -Math.sin(a) * v,
+               life: 0.55, max: 0.55, size: rand(1.5, 2.8), color: i % 4 ? '178,107,255' : '255,255,255', k: 'streak' });
+      }
       sndBlackhole();
       track('milestone', { type: 'black_hole', score: S.score });
       if (S.eventIdx === 0) adaptT = ADAPT_DUR; // 이번 판 첫 블랙홀: 적응 감속
@@ -2335,11 +2703,14 @@ function update(dt){
     } else {
       // 🌟 슈퍼노바 피버 (8000, 18000, 28000 ...)
       S.feverT = FEVER_DUR;
-      popText(CX, CY - R - 48, 'SUPERNOVA FEVER!', '255,209,102', 24);
+      hushGoal(); popText(CX, CY - R - 48, 'SUPERNOVA FEVER!', '255,209,102', 24);
       popText(CX, CY - R - 20, T('x2'), '255,235,170', 15);
       ripple(CX, CY, '255,209,102', R * 1.7);
       flash('255,190,80', 0.28);
       shake(6, 0.35);
+      camPunch = -0.05; // 폭발하듯 밀려나는 줌
+      burst(CX, CY, '255,209,102', 70, 620, { streak: 0.8, life: [0.5, 1.0], size: [1.6, 3] });
+      burst(CX, CY, '255,250,220', 24, 300, { life: [0.4, 0.8], size: [2.5, 4.5] });
       sndFever();
       track('milestone', { type: 'supernova_fever', score: S.score });
       dailyEvent('fever', 1);
@@ -2355,7 +2726,7 @@ function update(dt){
     S.feverT -= dt;
     if (S.feverT <= 0){
       S.feverT = 0;
-      popText(CX, CY - R - 30, 'FEVER END', '255,209,102', 14);
+      hushGoal(); popText(CX, CY - R - 30, 'FEVER END', '255,209,102', 14);
       sndFeverEnd();
     }
   }
@@ -2366,11 +2737,12 @@ function update(dt){
     cometT = 3.5;
     adaptT = Math.max(adaptT, 7); // 혜성 적응 시간
     if (!seen.comet) showSkipCard('☄️', T('cometT'), T('cometB'), 'comet');
-    else popText(CX, CY - R - 44, 'COMET ZONE', '255,150,80', 20);
+    else { hushGoal(); popText(CX, CY - R - 44, 'COMET ZONE', '255,150,80', 20); }
   }
   // ----- 듀얼 오빗 해금 (12000점) -----
   if (!S.dual && S.score >= DUAL_AT){
     S.dual = true; S.goalFrom = Math.max(S.goalFrom, DUAL_AT);
+    dualAnim = 0; camPunch = -0.06;
     track('milestone', { type: 'dual_orbit', score: S.score });
     adaptT = Math.max(adaptT, 7); // 듀얼 오빗 적응 시간
     // 모든 스파이크 소멸 (연습 공간 확보) — 파티클 연출과 함께
@@ -2387,7 +2759,7 @@ function update(dt){
     cometT = Math.max(cometT, 6); // 연습 중 혜성도 잠시 유예
     ripple(CX, CY, '178,107,255', R * RING_OUT);
     if (!seen.dual) showSkipCard(ico('orbit', 34), T('dualT'), T('dualB'), 'dual');
-    else popText(CX, CY - R - 44, 'DUAL ORBIT!', '178,107,255', 22);
+    else { hushGoal(); popText(CX, CY - R - 44, 'DUAL ORBIT!', '178,107,255', 22); }
   }
   // 적응 윈도우 타이머 (카드로 일시정지 중에는 진행되지 않음)
   if (adaptT > 0) adaptT = Math.max(0, adaptT - dt);
@@ -2405,7 +2777,7 @@ function update(dt){
     }
     if (S.bhT <= 0){
       S.bhActive = false;
-      popText(CX, CY - R - 44, 'ORBIT RESTORED', '125,249,255', 16);
+      hushGoal(); popText(CX, CY - R - 44, 'ORBIT RESTORED', '125,249,255', 16);
       dailyEvent('bh', 1);
       sndBHEnd();
     }
@@ -2425,7 +2797,7 @@ function update(dt){
   if (lv > S.level){
     S.level = lv;
     hueShift = lv * 24;
-    popText(CX, CY - R - 34, 'SPEED UP!', '178,107,255', 22);
+    hushGoal(); popText(CX, CY - R - 34, 'SPEED UP!', '178,107,255', 22);
     ripple(CX, CY, '178,107,255', R * 1.5);
     flash('178,107,255', 0.14);
     tone(660, 0.16, 'square', 0.12, 990);
@@ -2553,6 +2925,36 @@ function pushTrail(){
   if (trail.length > 26) trail.shift();
   for (const t of trail) t.life -= 0.016;
 }
+// T-55 스킨별 고유 파티클 (초당 개수, 모양, 움직임이 스킨마다 다름)
+const SKIN_FX = {
+  nova:   { rate: 22, cols: ['125,249,255', '200,255,255'], sp: 30, size: [1.2, 2.6] },
+  ember:  { rate: 34, cols: ['255,140,70', '255,210,120', '255,80,40'], sp: 26, g: -70, size: [1.4, 3.2], life: [0.4, 0.9] },
+  aurora: { rate: 26, cols: ['90,255,160', '125,249,255'], sp: 46, wave: true, size: [1.4, 3] },
+  violet: { rate: 24, cols: ['178,107,255', '230,200,255'], sp: 40, streak: 0.35, size: [1.3, 2.8] },
+  solar:  { rate: 30, cols: ['255,209,102', '255,245,200'], sp: 90, streak: 0.7, size: [1.4, 2.6] },
+  prism:  { rate: 32, prism: true, sp: 40, size: [1.4, 3] },
+  lunar:  { rate: 18, cols: ['220,228,255', '255,255,255'], sp: 16, size: [1, 2.2], life: [0.6, 1.2] },
+  nebula: { rate: 14, cols: ['255,110,200', '200,120,255'], sp: 18, size: [3.5, 6.5], life: [0.6, 1.1] },
+};
+let skinEmitAcc = 0;
+function emitSkinFx(dt){
+  const sk = curSkin(), f = SKIN_FX[sk.id] || SKIN_FX.nova;
+  skinEmitAcc += dt * f.rate * (REDUCED ? 0.4 : 1) * (pmax() > 400 ? 1 : 0.6);
+  const { x: px, y: py } = pPos();
+  const back = P.angle - P.dir * Math.PI / 2; // 진행 반대 방향
+  while (skinEmitAcc >= 1){
+    skinEmitAcc--;
+    const col = f.prism ? hslRgb((performance.now() / 6 + Math.random() * 60) % 360, 1, 0.65) : f.cols[(Math.random() * f.cols.length) | 0];
+    const a = back + rand(-0.6, 0.6), v = rand(f.sp * 0.4, f.sp);
+    const lf = f.life || [0.35, 0.7], life = rand(lf[0], lf[1]);
+    const side = f.wave ? Math.sin(performance.now() / 120) * 40 : 0;
+    addP({ x: px + rand(-3, 3), y: py + rand(-3, 3),
+           vx: Math.cos(a) * v + Math.cos(back + Math.PI / 2) * side,
+           vy: Math.sin(a) * v + Math.sin(back + Math.PI / 2) * side,
+           life, max: life, size: rand(f.size[0], f.size[1]), color: col, g: f.g || 0,
+           k: Math.random() < (f.streak || 0) ? 'streak' : 'dot', dim: 0.6 }); // 오브 꼬리 파티클은 은은하게
+  }
+}
 
 // ----- 스파크 획득 처리 (일반 획득 / 자석 흡수 공용) -----
 function collectSpark(x, y, pulled){
@@ -2569,7 +2971,8 @@ function collectSpark(x, y, pulled){
   updateCombo();
   popText(x, y - 18, '+' + gain, fever ? '255,235,170' : '255,209,102', (S.combo >= 3 || fever) ? 22 : 17);
   if (S.combo >= 2) popText(x, y - 44, '×' + S.combo, '178,107,255', 15);
-  burst(x, y, '255,209,102', 16 + Math.min(S.combo * 2, 14), 190);
+  burst(x, y, '255,209,102', 12 + Math.min(S.combo * 2, 14), 190, { streak: 0.35 });
+  burst(x, y, '255,250,225', 4 + Math.min(S.combo, 8), 420, { kind: 'streak', life: [0.2, 0.38], size: [1.4, 2] }); // 빛살
   ripple(x, y, '255,209,102', 52);
   ringPulse = 1;
   if (S.combo >= 4) shake(3, 0.12);
@@ -2603,6 +3006,8 @@ function render(){
   if (shakeT > 0){
     ctx.translate(rand(-shakeMag, shakeMag), rand(-shakeMag, shakeMag));
   }
+  const camZ = 1 + (REDUCED ? 0 : camPunch + camCombo);
+  if (camZ !== 1){ ctx.translate(CX, CY); ctx.scale(camZ, camZ); ctx.translate(-CX, -CY); }
 
   // 궤도 링 (피버 중 황금빛)
   const ringCol = S.feverT > 0 ? '255,209,102' : '140,150,255';
@@ -2610,16 +3015,24 @@ function render(){
   drawRingDeco(ringCol);
   ctx.beginPath();
   ctx.arc(CX, CY, R, 0, TAU);
-  ctx.strokeStyle = 'rgba(' + ringCol + ',' + (0.38 + ringPulse * 0.5) + ')';
-  ctx.lineWidth = 1.5 + ringPulse * 2.5;
+  const comboK = S.mode === 'playing' ? clamp(((S.combo || 1) - 1) / 12, 0, 1) : 0; // T-55 콤보가 오를수록 궤도가 강해짐
+  ctx.strokeStyle = 'rgba(' + ringCol + ',' + Math.min(1, 0.38 + comboK * 0.2 + ringPulse * 0.5) + ')';
+  ctx.lineWidth = 1.5 + comboK * 1.6 + ringPulse * 2.5;
   ctx.shadowColor = ringGlow;
-  ctx.shadowBlur = 8 + ringPulse * 18;
+  ctx.shadowBlur = 8 + comboK * 10 + ringPulse * 18;
   ctx.stroke();
   ctx.shadowBlur = 0;
   // 바깥 궤도 (듀얼 오빗 해금 시)
   if (S.dual){
+    const dk = 1 - Math.pow(1 - dualAnim, 3); // 이징
     ctx.beginPath();
-    ctx.arc(CX, CY, R * RING_OUT, 0, TAU);
+    ctx.arc(CX, CY, R * RING_OUT, -Math.PI / 2, -Math.PI / 2 + TAU * dk);
+    if (dualAnim < 1){ // 펼쳐지는 링의 머리 빛
+      const ha = -Math.PI / 2 + TAU * dk;
+      glowDot(CX + Math.cos(ha) * R * RING_OUT, CY + Math.sin(ha) * R * RING_OUT, 26, '210,170,255', 0.9);
+      ctx.beginPath();
+      ctx.arc(CX, CY, R * RING_OUT, -Math.PI / 2, ha);
+    }
     ctx.strokeStyle = 'rgba(178,107,255,' + (0.22 + ringPulse * 0.4) + ')';
     ctx.lineWidth = 1.5 + ringPulse * 2;
     ctx.shadowColor = 'rgba(178,107,255,0.8)';
@@ -2654,16 +3067,21 @@ function render(){
 
   // 플레이어 잔상 (트레일)
   if (!dying){
+    // T-55 리본 트레일: 꼬리로 갈수록 가늘고 투명해지는 빛의 띠 (바깥 색 + 안쪽 흰 심지)
     ctx.globalCompositeOperation = 'lighter';
     const trailRgb = skinCols(curSkin()).rgb;
-    for (let i = 0; i < trail.length; i++){
-      const t = trail[i];
-      if (t.life <= 0) continue;
+    ctx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++){
+      const t0 = trail[i - 1], t = trail[i];
+      if (t.life <= 0 || Math.hypot(t.x - t0.x, t.y - t0.y) > 40) continue; // 순간이동(궤도 전환 등) 구간은 잇지 않음
       const k = i / trail.length;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, P.r * k * 0.85, 0, TAU);
-      ctx.fillStyle = 'rgba(' + trailRgb + ',' + (0.16 * k).toFixed(3) + ')';
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t.x, t.y);
+      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.22 * k * k).toFixed(3) + ')';
+      ctx.lineWidth = P.r * 1.7 * k;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.14 * k * k * k).toFixed(3) + ')';
+      ctx.lineWidth = P.r * 0.55 * k;
+      ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
 
@@ -2705,13 +3123,7 @@ function render(){
   }
 
   // 파티클
-  ctx.globalCompositeOperation = 'lighter';
-  for (const p of particles){
-    const a = clamp(p.life / p.max, 0, 1);
-    ctx.fillStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')';
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalCompositeOperation = 'source-over';
+  drawParticles();
 
   // 플로팅 텍스트
   for (const t of texts){
@@ -2734,7 +3146,8 @@ function render(){
     ctx.fillRect(0, 0, W, H);
   }
 
-  // 비네트 (가장자리 어둡게 — 몰입감)
+  // 비네트 (가장자리 어둡게 — 몰입감). WebGL 후처리 중이면 셰이더가 대신 처리
+  if (typeof FX !== 'undefined' && FX && FX.on) return;
   const vg = ctx.createRadialGradient(CX, CY, Math.min(W, H) * 0.45, CX, CY, Math.max(W, H) * 0.72);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(0,0,0,0.45)');
@@ -2852,8 +3265,10 @@ function drawCore(){
   const pulse = 1 + Math.sin(t * 3.1) * 0.06 + ringPulse * 0.18;
   const h = hueShift;
   const cr = Math.max(14, R * 0.1) * pulse;
+  // WebGL 효과가 켜져 있으면 블룸이 빛을 더해 주므로 2D 자체 글로우는 줄임 (코어가 하얗게 타지 않게)
+  const fxOn = typeof FX !== 'undefined' && FX && FX.on;
   ctx.globalCompositeOperation = 'lighter';
-  glowDot(CX, CY, cr * 4.2, '125,200,255', 0.22);
+  glowDot(CX, CY, cr * 4.2, '125,200,255', fxOn ? 0.1 : 0.22);
   // 역회전 강착 호 3개
   for (let i = 0; i < 3; i++){
     const a0 = t * (1.2 + i * 0.4) * (i % 2 ? -1 : 1) + i * 2.1;
@@ -2867,12 +3282,12 @@ function drawCore(){
   ctx.globalCompositeOperation = 'source-over';
   const g = ctx.createRadialGradient(CX - cr * 0.3, CY - cr * 0.3, cr * 0.05, CX, CY, cr);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.5, 'hsl(' + (190 + h) + ',100%,85%)');
-  g.addColorStop(1, 'hsl(' + (210 + h) + ',90%,55%)');
+  g.addColorStop(fxOn ? 0.3 : 0.5, 'hsl(' + (190 + h) + ',100%,' + (fxOn ? 78 : 85) + '%)');
+  g.addColorStop(1, 'hsl(' + (210 + h) + ',90%,' + (fxOn ? 48 : 55) + '%)');
   ctx.beginPath(); ctx.arc(CX, CY, cr, 0, TAU);
   ctx.fillStyle = g;
   ctx.shadowColor = 'rgba(125,249,255,0.9)';
-  ctx.shadowBlur = 26;
+  ctx.shadowBlur = fxOn ? 12 : 26;
   ctx.fill();
   ctx.shadowBlur = 0;
 }
@@ -3145,21 +3560,21 @@ function drawPlayer(x, y){
   ctx.quadraticCurveTo(1, 6, -P.r * 0.7, 0);
   ctx.quadraticCurveTo(1, -6, P.r + 8, 0);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(' + sk.rgb + ',.35)';
+  ctx.fillStyle = 'rgba(' + sk.rgb + ',.26)';
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 9;
   ctx.fill();
   ctx.restore();
   // 본체: 입체감 있는 라디얼 그라디언트 오브
   const g = ctx.createRadialGradient(-P.r * 0.3, -P.r * 0.3, 1, 0, 0, P.r);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, sk.hi);
+  g.addColorStop(0, '#eef6ff');
+  g.addColorStop(0.35, sk.hi);
   g.addColorStop(1, sk.lo);
   ctx.beginPath();
   ctx.arc(0, 0, P.r, 0, TAU);
   ctx.fillStyle = g;
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 22;
+  ctx.shadowBlur = 12;
   ctx.fill();
   ctx.shadowBlur = 0;
   // 미니 새틀라이트 3개 — 게임의 궤도 콘셉트를 캐릭터에 반영
@@ -3176,7 +3591,7 @@ function drawPlayer(x, y){
   // 상단 하이라이트
   ctx.beginPath();
   ctx.arc(-P.r * 0.25, -P.r * 0.25, P.r * 0.3, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.fillStyle = 'rgba(255,255,255,.6)';
   ctx.fill();
   ctx.restore();
 }
@@ -3292,14 +3707,263 @@ function drawSpike(x, y, it){
   ctx.restore();
 }
 
+// ============================================================
+// T-54 WebGL 후처리 층 — 2D 캔버스(#game)를 텍스처로 받아 GPU 셰이더로 마감
+//   블룸(빛 번짐) · 블랙홀 중력 렌즈 · 충격파 왜곡 · 색수차 · 흐르는 성운 · 비네트 · 그레인
+//   품질 자동 조절: high → mid → off(기존 2D 그대로). WebGL 불가/소실 시 즉시 2D 폴백
+//   테스트용 URL 파라미터: ?fx=off | mid | high
+// ============================================================
+var FX = (function(){
+  const api = { on: false, tier: 'off', shock(){}, frame(){}, resize(){} };
+  let q = 'high', forced = false;
+  try {
+    const p = new URLSearchParams(location.search).get('fx');
+    if (p === 'off') return api; // 테스트용: WebGL 자체를 만들지 않음
+    forced = p === 'high' || p === 'mid'; // URL로 고정하면 자동 조절 끔 (홍보 영상 녹화용)
+    q = p || localStorage.getItem('revolv_fxq') || 'high';
+  } catch(e){}
+
+  const cv = document.createElement('canvas');
+  cv.id = 'fx';
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;inset:0;display:block;pointer-events:none';
+  canvas.after(cv);
+  const glOpts = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
+  const gl = cv.getContext('webgl', glOpts) || cv.getContext('experimental-webgl', glOpts);
+  if (!gl){ cv.remove(); return api; }
+
+  const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  // 화면 좌표(CSS px, y 아래로) 기준 왜곡: 블랙홀 렌즈 + 충격파 링
+  const DISTORT = `
+uniform vec2 uView;uniform vec4 uBH;uniform vec4 uShock[4];
+vec2 distort(vec2 sp){
+  vec2 o=vec2(0.);
+  if(uBH.w>0.){vec2 d=sp-uBH.xy;float r=max(length(d),1.);float rs=uBH.z;
+    o-=d/r*min(uBH.w*rs*rs*2.4/r,r*.92);}
+  for(int i=0;i<4;i++){vec4 s=uShock[i];if(s.w>0.){vec2 d=sp-s.xy;float r=max(length(d),1.);
+    float x=(r-s.z)/34.;o+=d/r*exp(-x*x*3.)*s.w*16.;}}
+  return sp+o;}
+vec2 toUV(vec2 sp){return vec2(sp.x/uView.x,1.-sp.y/uView.y);}
+vec2 toSP(vec2 uv){return vec2(uv.x,1.-uv.y)*uView;}`;
+  const FS_BRIGHT = 'precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform float uThr;' + DISTORT + `
+void main(){vec3 c=texture2D(uTex,toUV(distort(toSP(v)))).rgb;float m=max(c.r,max(c.g,c.b));
+  gl_FragColor=vec4(c*smoothstep(uThr,uThr+.32,m),1.);}`;
+  const FS_BLUR = `precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform vec2 uDir;
+void main(){vec3 c=texture2D(uTex,v).rgb*.227;
+  c+=(texture2D(uTex,v+uDir*1.385).rgb+texture2D(uTex,v-uDir*1.385).rgb)*.316;
+  c+=(texture2D(uTex,v+uDir*3.231).rgb+texture2D(uTex,v-uDir*3.231).rgb)*.070;
+  gl_FragColor=vec4(c,1.);}`;
+  const FS_DOWN = `precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform vec2 uDir;
+void main(){gl_FragColor=vec4((texture2D(uTex,v+uDir*vec2(-1,-1)).rgb+texture2D(uTex,v+uDir*vec2(1,-1)).rgb+
+  texture2D(uTex,v+uDir*vec2(-1,1)).rgb+texture2D(uTex,v+uDir*vec2(1,1)).rgb)*.25,1.);}`;
+  const FS_FINAL = 'precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform sampler2D uB0,uB1,uB2,uB3;uniform vec4 uBW;uniform vec2 uTs1,uTs2,uTs3;' +
+    'uniform float uBloomK,uCA,uVig,uGrain,uTime,uNeb,uHue;uniform vec2 uCenter;' + DISTORT + `
+vec3 bs(sampler2D t,vec2 uv,vec2 ts){vec2 st=uv/ts-.5;vec2 i=floor(st);vec2 f=st-i;vec2 f2=f*f,f3=f2*f;
+  vec2 w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w2=(1.+3.*f+3.*f2-3.*f3)/6.,w3=f3/6.;
+  vec2 g0=w0+w1,g1=w2+w3;vec2 c=(i+.5)*ts;vec2 p0=c+(w1/g0-1.)*ts,p1=c+(w3/g1+1.)*ts;
+  return g0.y*(g0.x*texture2D(t,p0).rgb+g1.x*texture2D(t,vec2(p1.x,p0.y)).rgb)+g1.y*(g0.x*texture2D(t,vec2(p0.x,p1.y)).rgb+g1.x*texture2D(t,p1).rgb);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;mat2 R=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){s+=a*vn(p);p=R*p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+void main(){
+  vec2 sp=distort(toSP(v));vec2 uv=toUV(sp);
+  vec2 dir=(sp-uCenter)/uView.y;
+  vec3 c;c.r=texture2D(uTex,uv+vec2(dir.x,-dir.y)*uCA).r;c.g=texture2D(uTex,uv).g;c.b=texture2D(uTex,uv-vec2(dir.x,-dir.y)*uCA).b;
+  vec3 b=texture2D(uB0,uv).rgb*uBW.x+bs(uB1,uv,uTs1)*uBW.y+bs(uB2,uv,uTs2)*uBW.z;if(uBW.w>0.)b+=bs(uB3,uv,uTs3)*uBW.w;
+  c+=b*uBloomK;
+  if(uNeb>0.){
+    vec2 np=sp/uView.y*2.2;float t=uTime*.035;
+    float n=fbm(np+vec2(t,-t*.6)+fbm(np*.7-vec2(t*.5,t))*1.6);
+    float m=smoothstep(.45,.95,n);
+    vec3 nc=mix(vec3(.30,.10,.55),vec3(.05,.45,.60),smoothstep(.3,.8,fbm(np*.5+9.+t)));
+    nc=mix(nc,nc.gbr,uHue);
+    float lum=dot(c,vec3(.299,.587,.114));
+    c+=nc*m*uNeb*(1.-smoothstep(0.,.6,lum));}
+  float vd=length((v-.5)*vec2(uView.x/uView.y,1.));
+  c*=1.-uVig*smoothstep(.38,1.05,vd);
+  float hn=h21(v*uView+fract(uTime)*91.)-.5;c+=hn*uGrain+hn*(1.5/255.); // 그레인 + 디더링(밴딩 방지)
+  gl_FragColor=vec4(c,1.);}`;
+
+  function prog(fs){
+    const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const p = gl.createProgram();
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i); const nm = a.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  }
+  let P_BRIGHT, P_BLUR, P_FINAL, P_DOWN;
+  try { P_BRIGHT = prog(FS_BRIGHT); P_BLUR = prog(FS_BLUR); P_FINAL = prog(FS_FINAL); P_DOWN = prog(FS_DOWN); }
+  catch(e){ cv.remove(); return api; }
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  function tex(){
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  // 블룸 버퍼는 가능하면 16비트(half float): 8비트면 희미한 번짐 끝이 계단처럼 잘림
+  const hf = gl.getExtension('OES_texture_half_float');
+  const hfl = gl.getExtension('OES_texture_half_float_linear'); gl.getExtension('EXT_color_buffer_half_float');
+  let texType = hf && hfl ? hf.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
+  function target(w, h){
+    const t = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, texType, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (texType !== gl.UNSIGNED_BYTE && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){
+      gl.deleteTexture(t); gl.deleteFramebuffer(f); texType = gl.UNSIGNED_BYTE; return target(w, h); // 미지원 → 8비트
+    }
+    return { t, f, w, h };
+  }
+  const sceneTex = tex();
+  // 블룸 피라미드: 1/4 → 1/8 → 1/16 → 1/32 해상도, 단계마다 좁은 블러 → 넓고 매끄러운 번짐
+  let LV = [], TMP = [];
+  function free(r){ if (r){ gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f); } }
+  function build(){
+    LV.concat(TMP).forEach(free); LV = []; TMP = [];
+    let w = canvas.width >> 2, h = canvas.height >> 2;
+    for (let i = 0; i < 4; i++){
+      w = Math.max(2, w); h = Math.max(2, h);
+      LV.push(target(w, h)); TMP.push(target(w, h));
+      w >>= 1; h >>= 1;
+    }
+  }
+
+  const shocks = []; // {x,y,r,max,amp,life,dur}
+  api.shock = function(x, y, maxR, amp){
+    if (!api.on) return;
+    if (REDUCED) amp *= 0.35;
+    if (shocks.length >= 4) shocks.shift();
+    shocks.push({ x, y, max: maxR, amp: amp || 1, life: 0.75, dur: 0.75 });
+  };
+  api.resize = function(){
+    if (!api.on) return;
+    cv.width = canvas.width; cv.height = canvas.height;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    build();
+  };
+
+  function setTier(t, save){
+    api.tier = t;
+    if (t === 'off'){
+      api.on = false; cv.style.display = 'none'; canvas.style.visibility = '';
+    } else {
+      api.on = true; cv.style.display = 'block'; canvas.style.visibility = 'hidden';
+      api.resize();
+    }
+    if (save){ try { localStorage.setItem('revolv_fxq', t); } catch(e){} }
+  }
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTier('off'); });
+
+  // 품질 자동 조절: 플레이 중 3초 구간 평균 FPS가 연속 2회 낮으면 한 단계 내림
+  let accT = 0, accN = 0, bad = 0;
+  function monitor(dt){
+    if (forced || S.mode !== 'playing' || document.hidden) return;
+    accT += dt; accN++;
+    if (accT < 3) return;
+    const fps = accN / accT; accT = 0; accN = 0;
+    const limit = api.tier === 'high' ? 47 : 38;
+    bad = fps < limit ? bad + 1 : 0;
+    if (bad >= 2){ bad = 0; setTier(api.tier === 'high' ? 'mid' : 'off', true); }
+  }
+
+  function pass(pr, out){
+    gl.useProgram(pr.p);
+    if (out){ gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
+  }
+  function bindTex(unit, t, loc){ gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); }
+  function distortUniforms(pr, bh){
+    gl.uniform2f(pr.u.uView, W, H);
+    gl.uniform4f(pr.u.uBH, CX, CY, 15, bh);
+    const arr = new Float32Array(16);
+    shocks.forEach((s, i) => {
+      const k = 1 - s.life / s.dur; // 0→1 진행
+      arr.set([s.x, s.y, s.max * (0.08 + 0.92 * (1 - Math.pow(1 - k, 2.2))), s.amp * (1 - k) * (1 - k)], i * 4);
+    });
+    gl.uniform4fv(pr.u.uShock, arr);
+  }
+  function blur(src, tmp, spread){
+    pass(P_BLUR, tmp); bindTex(0, src.t, P_BLUR.u.uTex); gl.uniform2f(P_BLUR.u.uDir, spread / src.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    pass(P_BLUR, src); bindTex(0, tmp.t, P_BLUR.u.uTex); gl.uniform2f(P_BLUR.u.uDir, 0, spread / src.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  api.frame = function(dt){
+    if (!api.on) return;
+    monitor(dt);
+    for (let i = shocks.length - 1; i >= 0; i--){ shocks[i].life -= dt; if (shocks[i].life <= 0) shocks.splice(i, 1); }
+    const high = api.tier === 'high';
+    // 게임 상태 → 효과 강도
+    const bhK = clamp((1 - S.orbitK) / (1 - BH_SHRINK), 0, 1);
+    const fever = S.feverT > 0 ? 1 : 0;
+    const comboK = clamp(((S.combo || 1) - 1) / 12, 0, 1);
+    const bloomK = (high ? 0.72 : 0.85) + comboK * 0.3 + fever * 0.4 + bhK * 0.2;
+    const ca = (0.0005 + fever * 0.0005 + bhK * 0.0012 + flashA * 0.008) * (REDUCED ? 0.4 : 1);
+
+    // 1) 2D 장면 업로드
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    // 2) 밝은 부분 추출 (왜곡 반영) → 1/4 해상도
+    pass(P_BRIGHT, LV[0]); bindTex(0, sceneTex, P_BRIGHT.u.uTex);
+    gl.uniform1f(P_BRIGHT.u.uThr, 0.42 - fever * 0.06); distortUniforms(P_BRIGHT, bhK);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // 3) 피라미드: 단계마다 축소 + 좁은 가우시안 블러 (mid는 3단계)
+    const nL = high ? 4 : 3;
+    blur(LV[0], TMP[0], 1.0);
+    for (let k = 1; k < nL; k++){
+      pass(P_DOWN, LV[k]); bindTex(0, LV[k - 1].t, P_DOWN.u.uTex);
+      gl.uniform2f(P_DOWN.u.uDir, 0.5 / LV[k - 1].w, 0.5 / LV[k - 1].h);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      blur(LV[k], TMP[k], 1.0);
+    }
+    // 4) 최종 합성 → 화면
+    pass(P_FINAL, null);
+    bindTex(0, sceneTex, P_FINAL.u.uTex);
+    for (let k = 0; k < 4; k++) bindTex(1 + k, LV[Math.min(k, nL - 1)].t, P_FINAL.u['uB' + k]);
+    gl.uniform4f(P_FINAL.u.uBW, 0.5, 0.42, 0.34, high ? 0.2 : 0);
+    gl.uniform2f(P_FINAL.u.uTs1, 1 / LV[Math.min(1, nL - 1)].w, 1 / LV[Math.min(1, nL - 1)].h);
+    gl.uniform2f(P_FINAL.u.uTs2, 1 / LV[Math.min(2, nL - 1)].w, 1 / LV[Math.min(2, nL - 1)].h);
+    gl.uniform2f(P_FINAL.u.uTs3, 1 / LV[nL - 1].w, 1 / LV[nL - 1].h);
+    distortUniforms(P_FINAL, bhK);
+    gl.uniform1f(P_FINAL.u.uBloomK, bloomK);
+    gl.uniform1f(P_FINAL.u.uCA, ca);
+    gl.uniform1f(P_FINAL.u.uVig, 0.62);
+    gl.uniform1f(P_FINAL.u.uGrain, high ? 0.03 : 0);
+    gl.uniform1f(P_FINAL.u.uNeb, high ? 0.3 : 0);
+    gl.uniform1f(P_FINAL.u.uHue, clamp(hueShift / 60, 0, 1));
+    gl.uniform1f(P_FINAL.u.uTime, performance.now() / 1000);
+    gl.uniform2f(P_FINAL.u.uCenter, CX, CY);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+
+  api.set = t => setTier(t, true);
+  setTier(q === 'mid' || q === 'off' ? q : 'high');
+  return api;
+})();
+
 // ---------- 메인 루프 ----------
 let last = performance.now();
 function loop(now){
   // 탭 전환 등으로 dt가 튀는 것 방지 (터널링 예방)
-  const dt = Math.min((now - last) / 1000, 0.05);
+  let dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  if (slowT > 0){ slowT -= dt; dt *= 0.22; } // 사망 직후 슬로모션
   update(dt);
   render();
+  FX.frame(dt);
   requestAnimationFrame(loop);
 }
 
@@ -3388,6 +4052,12 @@ $('btn-music').addEventListener('pointerdown', e => {
   audioCtx();
   toggleMusic();
 });
+// 볼륨 슬라이더 (일시정지 화면): 조작해도 일시정지가 풀리지 않게 이벤트 차단
+$('vol-m').value = Math.round(musicVolU * 100); $('vol-s').value = Math.round(sfxVolU * 100);
+for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend']) $('vol-box').addEventListener(ev, e => e.stopPropagation());
+$('vol-m').addEventListener('input', e => { audioCtx(); setMusicUserVol(e.target.value / 100); });
+$('vol-s').addEventListener('input', e => { audioCtx(); setSfxVol(e.target.value / 100); });
+$('vol-s').addEventListener('change', () => sndClick());
 // 음소거 토글 버튼 (효과음 + BGM 전체)
 $('btn-sound').addEventListener('pointerdown', e => {
   e.stopPropagation(); e.preventDefault();
@@ -3446,6 +4116,7 @@ $('btn-skins-open').addEventListener('click', e => {
   e.stopPropagation();
   audioCtx(); sndClick(); renderSkins();
   $('skins').classList.add('show');
+  SkinPV.start();
 });
 // 닫기는 click에서 처리 — pointerdown에서 닫으면 뒤따르는 click이 아래 버튼(랭킹 등)을 눌러버림
 $('btn-skins-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });

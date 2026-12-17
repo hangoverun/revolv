@@ -3,15 +3,15 @@
 const { chromium } = require('playwright');
 const [HTML, COVER, OUT] = process.argv.slice(2);
 const CAPS = {
-  'intro-top':   { k: 'BIG UPDATE', y: 0.17 },
+  'intro-top':   { k: 'GRAPHICS UPDATE', y: 0.17 },
   'intro-bot':   { s: 'One tap. Reverse your orbit.', y: 0.775 },
-  look:          { k: 'NEW LOOK', t: 'DEEP SPACE', s: 'Brand-new visuals', y: 0.735 },
-  rush:          { k: 'NEW', t: 'SPARK RUSH', s: 'Action in the first 20 seconds', y: 0.735 },
-  bh:            { k: 'SOONER', t: 'BLACK HOLE', s: 'Your orbit collapses', y: 0.735 },
-  fever:         { k: 'REWARD', t: 'SUPERNOVA FEVER', s: 'Double score', y: 0.735 },
+  look:          { k: 'NEW', t: 'NEON GLOW', s: 'Real light bloom & particles', y: 0.735 },
+  rush:          { k: 'NEW', t: 'SKIN TRAILS', s: 'Every orb leaves its own trail', y: 0.735 },
+  bh:            { k: 'NEW', t: 'GRAVITY LENS', s: 'Black holes bend space', y: 0.735 },
+  fever:         { k: 'BIGGER', t: 'SUPERNOVA FEVER', s: 'Double score', y: 0.735 },
   dual:          { k: 'LATE GAME', t: 'DUAL ORBIT', s: 'Switch rings. Dodge comets.', y: 0.735 },
-  skins:         { k: 'NEW', t: '8 ORB SKINS', s: 'Unlock them as you play', y: 0.765 },
-  missions:      { k: 'NEW', t: 'DAILY MISSIONS', s: 'Fresh goals every day', y: 0.765 },
+  skins:         { k: 'NEW', t: 'TRAIL PREVIEW', s: 'See every skin in motion', y: 0.765 },
+  record:        { k: 'NEW', t: 'RECORD FIREWORKS', s: 'Beat your best in style', y: 0.765 },
   'outro-top':   { k: 'FREE TO PLAY', t: 'PLAY NOW', y: 0.17 },
   'outro-bot':   { s: 'No install · Link in bio', k: '@PLAYREVOLV', y: 0.775 },
 };
