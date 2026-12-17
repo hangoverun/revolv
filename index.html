@@ -110,6 +110,10 @@ body{
   transition:transform .12s ease,box-shadow .2s ease;
 }
 .btn:active{transform:scale(.93);box-shadow:0 0 34px rgba(125,249,255,.95)}
+.vol-box{margin:22px auto 0;width:min(280px,78vw);display:flex;flex-direction:column;gap:12px}
+.vol-box label{display:flex;align-items:center;gap:14px;font-family:var(--font-d);font-size:12px;letter-spacing:.14em;color:rgba(232,230,255,.72)}
+.vol-box span{width:64px;text-align:left}
+.vol-box input{flex:1;height:44px;accent-color:var(--cyan);touch-action:none}
 .hint{margin-top:22px;font-size:12px;letter-spacing:.14em;color:rgba(232,230,255,.42)}
 
 /* ---------- 인게임 HUD ---------- */
@@ -657,6 +661,10 @@ body{
   <div class="panel">
     <div class="over-label" style="color:var(--cyan);text-shadow:0 0 16px rgba(125,249,255,.9)">PAUSED</div>
     <button class="btn" id="btn-resume"></button>
+    <div class="vol-box" id="vol-box">
+      <label><span id="vol-m-lbl">MUSIC</span><input type="range" id="vol-m" min="0" max="100" step="5"></label>
+      <label><span id="vol-s-lbl">SFX</span><input type="range" id="vol-s" min="0" max="100" step="5"></label>
+    </div>
     <div class="hint" id="pause-hint"></div>
   </div>
 </div>
@@ -860,7 +868,7 @@ const L = {
     skinName: { lunar:'루나', nebula:'네뷸라', nova:'노바', ember:'엠버', aurora:'오로라', violet:'바이올렛', solar:'솔라', prism:'프리즘' },
     fbLbl: '피드백', privacyLbl: '개인정보처리방침',
     privacyNote: '플레이 분석·랭킹을 위해 익명 데이터를 수집합니다',
-    resume: '계속하기', pauseHint: '탭하여 재개',
+    resume: '계속하기', pauseHint: '탭하여 재개', volMusic: '음악', volSfx: '효과음',
     msName: { rush:'스파크 러시', bh:'블랙홀', fever:'슈퍼노바 피버', dual:'듀얼 오빗', comet:'혜성' },
     nextEventLbl: '다음 이벤트',
     goalTo: (pts, name) => name + '까지 ' + pts.toLocaleString() + '점',
@@ -945,7 +953,7 @@ const L = {
     skinName: { lunar:'Lunar', nebula:'Nebula', nova:'Nova', ember:'Ember', aurora:'Aurora', violet:'Violet', solar:'Solar', prism:'Prism' },
     fbLbl: 'Feedback', privacyLbl: 'Privacy Policy',
     privacyNote: 'We collect anonymous data for analytics and rankings',
-    resume: 'RESUME', pauseHint: 'Tap to resume',
+    resume: 'RESUME', pauseHint: 'Tap to resume', volMusic: 'MUSIC', volSfx: 'SFX',
     msName: { rush:'Spark Rush', bh:'Black Hole', fever:'Supernova Fever', dual:'Dual Orbit', comet:'Comet' },
     nextEventLbl: 'NEXT EVENT',
     goalTo: (pts, name) => pts.toLocaleString() + ' pts to unlock ' + name,
@@ -1020,6 +1028,7 @@ function applyLang(){
   $('btn-help-close').textContent = d.close;
   $('btn-resume').textContent = d.resume;
   $('pause-hint').textContent = d.pauseHint;
+  $('vol-m-lbl').textContent = d.volMusic; $('vol-s-lbl').textContent = d.volSfx;
   if ($('lbl-share')) $('lbl-share').textContent = d.share;
   if ($('lbl-copy')) $('lbl-copy').textContent = d.copyLink;
   if ($('lbl-rank')) $('lbl-rank').textContent = d.rank;
@@ -1081,11 +1090,29 @@ function track(name, params){
 }
 
 // ---------- 사운드 (Web Audio API, 외부 파일 없음) ----------
+/* T-56 오디오 엔진
+   믹스: [효과음 버스] + [음악 버스 → 로우패스] → 마스터 컴프레서 → 출력
+         두 버스 모두 절차 생성 리버브(ConvolverNode)로 센드
+   음악: 92 BPM, Am9 → Fmaj7 → Cmaj7 → Em7 진행 유지. 게임 상황에 따라 레이어가 마디 경계에서 들어오고 빠짐
+     0 메뉴: 패드 + 쉬머
+     1 플레이: + 베이스 + 킥
+     2 1,000점 이상 또는 콤보 5+: + 하이햇 + 아르페지오
+     3 피버: + 클랩 + 리드
+     블랙홀: 로우패스로 어둡게 + 음정 한 음 내림
+   스파크 획득음은 지금 흐르는 코드의 음으로 양자화되고, 콤보가 오를수록 상행 → 플레이가 연주가 됨 */
 let AC = null;
+let A = null; // { comp, sfx, music, mFilter, verb, verbIn, noise }
+let musicVolU = 1, sfxVolU = 1; // 사용자 볼륨 (0~1)
+try {
+  const m = parseFloat(localStorage.getItem('revolv_vol_m')); if (m >= 0 && m <= 1) musicVolU = m;
+  const s = parseFloat(localStorage.getItem('revolv_vol_s')); if (s >= 0 && s <= 1) sfxVolU = s;
+} catch(e){}
+
 function audioCtx(){
   if (!AC){
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); }
     catch(e){ return null; }
+    buildAudioGraph();
   }
   if (AC.state !== 'running'){ try { AC.resume(); } catch(e){} } // iOS: 'interrupted' 상태도 재개
   ensureMusic(); // 최초 사용자 입력 시 BGM 시작 (자동재생 정책 준수)
@@ -1098,85 +1125,187 @@ for (const ev of ['touchend', 'click']){
     if (AC && AC.state !== 'running'){ try { AC.resume(); } catch(e){} }
   }, { passive: true });
 }
+
+function buildAudioGraph(){
+  const ac = AC;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4;
+  comp.attack.value = 0.004; comp.release.value = 0.22;
+  const out = ac.createGain(); out.gain.value = 0.9;
+  comp.connect(out).connect(ac.destination);
+  // 절차 생성 리버브: 스테레오 노이즈에 지수 감쇠 + 고역 감쇠
+  const len = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++){
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++){
+      const k = i / len, n = Math.random() * 2 - 1;
+      lp += (n - lp) * (0.55 - k * 0.45); // 뒤로 갈수록 어두운 잔향
+      d[i] = lp * Math.pow(1 - k, 2.6) * (i < ac.sampleRate * 0.012 ? i / (ac.sampleRate * 0.012) : 1);
+    }
+  }
+  const verb = ac.createConvolver(); verb.buffer = ir;
+  const verbIn = ac.createGain(); verbIn.gain.value = 1;
+  const verbOut = ac.createGain(); verbOut.gain.value = 0.55;
+  verbIn.connect(verb).connect(verbOut).connect(comp);
+  const sfx = ac.createGain(); sfx.gain.value = sfxVolU; sfx.connect(comp);
+  const mFilter = ac.createBiquadFilter(); mFilter.type = 'lowpass'; mFilter.frequency.value = 18000; mFilter.Q.value = 0.5;
+  const music = ac.createGain(); music.gain.value = 0;
+  music.connect(mFilter).connect(comp);
+  // 공용 노이즈 버퍼 (1초)
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  A = { comp, sfx, music, mFilter, verbIn, noise: nb };
+}
+
 // ---------- 음소거 ----------
 let muted = false;
 try { muted = localStorage.getItem('revolv_mute') === '1'; } catch(e){}
 
-// 단일 톤: 주파수, 길이, 파형, 볼륨, (선택) 슬라이드 목표 주파수
-function tone(freq, dur, type, vol, slideTo){
+// 오브 위치 → 스테레오 팬 (-0.6 ~ 0.6)
+function orbPan(){
+  try { const p = pPos(); return clamp((p.x - CX) / Math.max(R, 1), -1, 1) * 0.6; } catch(e){ return 0; }
+}
+// 출력 체인: (팬) → 버스 + 리버브 센드
+function sfxOut(node, pan, send){
+  let n = node;
+  if (pan && AC.createStereoPanner){ const p = AC.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
+  n.connect(A.sfx);
+  if (send){ const s = AC.createGain(); s.gain.value = send; n.connect(s); s.connect(A.verbIn); }
+}
+// 범용 보이스: 어택-디케이 엔벨로프 + 선택적 피치 슬라이드·필터
+function voice(o){
   if (muted) return;
-  const ac = audioCtx(); if (!ac) return;
-  const t = ac.currentTime;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+  const ac = audioCtx(); if (!ac || !A) return;
+  const t = ac.currentTime + (o.at || 0);
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(o.f, t);
+  if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + (o.slide || o.dur));
+  if (o.det) osc.detune.value = o.det;
+  const atk = o.atk || 0.006;
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + dur + 0.05);
+  g.gain.exponentialRampToValueAtTime(o.vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  osc.connect(g);
+  let n = g;
+  if (o.lp){ const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t);
+    if (o.lp2) f.frequency.exponentialRampToValueAtTime(o.lp2, t + o.dur); g.connect(f); n = f; }
+  sfxOut(n, o.pan || 0, o.send || 0);
+  osc.start(t); osc.stop(t + o.dur + 0.05);
 }
-// 노이즈 버스트 (충돌음용)
-function noiseBurst(dur, vol){
+// 필터 노이즈: 타격·바람·폭발 질감
+function noise(o){
   if (muted) return;
-  const ac = audioCtx(); if (!ac) return;
-  const t = ac.currentTime;
-  const len = Math.floor(ac.sampleRate * dur);
-  const buf = ac.createBuffer(1, len, ac.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = ac.createBufferSource(); src.buffer = buf;
-  const g = ac.createGain(); g.gain.value = vol;
-  const f = ac.createBiquadFilter(); f.type = 'lowpass';
-  f.frequency.setValueAtTime(2400, t);
-  f.frequency.exponentialRampToValueAtTime(120, t + dur);
-  src.connect(f).connect(g).connect(ac.destination);
-  src.start(t);
+  const ac = audioCtx(); if (!ac || !A) return;
+  const t = ac.currentTime + (o.at || 0);
+  const src = ac.createBufferSource(); src.buffer = A.noise; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = o.ft || 'lowpass'; f.Q.value = o.q || 0.8;
+  f.frequency.setValueAtTime(o.f, t);
+  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = ac.createGain();
+  const atk = o.atk || 0.004;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  src.connect(f).connect(g);
+  sfxOut(g, o.pan || 0, o.send || 0);
+  src.start(t, Math.random() * 0.5); src.stop(t + o.dur + 0.05);
 }
-const sndClick   = () => tone(300, 0.07, 'square', 0.12);
-const sndReverse = () => tone(170, 0.05, 'triangle', 0.09);
+// 기존 호출부 호환용 단일 톤 (마일스톤·카운트다운 등)
+function tone(freq, dur, type, vol, slideTo){
+  voice({ f: freq, f2: slideTo, dur, type, vol: vol * 0.8, send: 0.18 });
+}
+function noiseBurst(dur, vol){ noise({ f: 2400, f2: 120, dur, vol }); }
+
+// ---------- 효과음 ----------
+const sndClick = () => { voice({ f: 1250, f2: 900, dur: 0.05, type: 'triangle', vol: 0.07 }); noise({ f: 5000, ft: 'highpass', dur: 0.025, vol: 0.03 }); };
+function sndReverse(){
+  const pan = orbPan();
+  noise({ f: 3200, ft: 'bandpass', q: 1.4, dur: 0.035, vol: 0.075, pan });
+  voice({ f: 240, f2: 380, slide: 0.05, dur: 0.08, type: 'triangle', vol: 0.095, pan, send: 0.08 });
+}
 function sndStart(){
-  [330, 440, 660].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.2), i * 85));
+  noise({ f: 300, f2: 5000, ft: 'bandpass', q: 1.2, dur: 0.45, atk: 0.3, vol: 0.06, send: 0.3 });
+  [57, 64, 69, 72].forEach((m, i) => voice({ at: 0.16 + i * 0.06, f: mtof(m), dur: 0.5, type: 'triangle', vol: 0.09, send: 0.35 }));
 }
+// 스파크: 지금 흐르는 코드의 구성음으로 상행 (콤보 = 음계 위치)
 function sndCollect(combo){
-  // 콤보가 오를수록 음이 올라가 긴장감을 강화
-  const f = 440 * Math.pow(1.059, Math.min(combo, 20));
-  tone(f, 0.12, 'sine', 0.2, f * 1.5);
-  tone(f * 2, 0.08, 'sine', 0.06);
+  const ch = CHORDS[currentChord()];
+  const ladder = [];
+  for (let o = 0; o < 3; o++) for (const m of ch.tones) ladder.push(m + 12 + o * 12);
+  ladder.sort((a, b) => a - b);
+  const m = ladder[Math.min(Math.max(combo, 1) - 1, ladder.length - 1)];
+  const pan = orbPan(), f = mtof(m) * (bhDetune() ? 0.944 : 1);
+  voice({ f, dur: 0.32, type: 'triangle', vol: 0.18, pan, send: 0.32 });
+  voice({ f: f * 2, dur: 0.18, type: 'sine', vol: 0.07, pan, send: 0.3 });
+  voice({ f: f * 3.01, dur: 0.09, type: 'sine', vol: 0.025, pan });
+  if (combo >= 8) voice({ at: 0.05, f: f * 1.5, dur: 0.26, type: 'sine', vol: 0.04, pan, send: 0.5 }); // 고콤보: 5도 화음 반짝임
 }
 function sndDeath(){
-  noiseBurst(0.4, 0.35);
-  tone(200, 0.5, 'sawtooth', 0.22, 50);
+  const pan = orbPan();
+  voice({ f: 140, f2: 32, dur: 0.9, type: 'sine', vol: 0.36 });                       // 저음 붐
+  noise({ f: 3800, f2: 90, dur: 0.7, vol: 0.26, pan, send: 0.35 });                    // 파쇄
+  voice({ f: 420, f2: 60, dur: 0.6, type: 'sawtooth', vol: 0.09, lp: 2200, lp2: 200, pan, send: 0.3 }); // 하강 비명
+  noise({ at: 0.03, f: 7000, ft: 'highpass', dur: 0.35, vol: 0.05, pan: -pan, send: 0.5 });              // 파편 반짝임
 }
 function sndGameOver(){
-  [392, 311, 233, 155].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.16), i * 130));
+  [76, 72, 69, 64].forEach((m, i) => voice({ at: i * 0.16, f: mtof(m), dur: 0.7, type: 'triangle', vol: 0.08, send: 0.5 }));
+  voice({ at: 0.5, f: mtof(45), dur: 1.6, type: 'sine', vol: 0.09, atk: 0.1 });
 }
 function sndRecord(){
-  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.18), i * 95));
+  [72, 76, 79, 84, 88].forEach((m, i) => {
+    voice({ at: i * 0.09, f: mtof(m), dur: 0.45, type: 'triangle', vol: 0.1, send: 0.45 });
+    voice({ at: i * 0.09, f: mtof(m + 12), dur: 0.25, type: 'sine', vol: 0.035, send: 0.5 });
+  });
+  noise({ at: 0.36, f: 9000, ft: 'highpass', dur: 1.2, vol: 0.05, send: 0.6 });
 }
-// 스킬 / 블랙홀 효과음
-function sndShield(){ tone(520, 0.3, 'sine', 0.16, 1040); tone(780, 0.25, 'sine', 0.08, 1560); }
-function sndShieldEnd(){ tone(500, 0.14, 'triangle', 0.1, 250); }
-function sndMagnet(){ tone(200, 0.35, 'sawtooth', 0.1, 900); tone(400, 0.3, 'sine', 0.08, 1200); }
-function sndBlock(){ tone(140, 0.1, 'square', 0.15); noiseBurst(0.08, 0.12); }
-function sndBlackhole(){ tone(130, 1.1, 'sawtooth', 0.18, 35); noiseBurst(0.6, 0.14); }
-function sndBHEnd(){ tone(80, 0.4, 'sine', 0.12, 330); }
+function sndShield(){
+  voice({ f: mtof(76), dur: 0.9, type: 'sine', vol: 0.11, send: 0.5 });
+  voice({ f: mtof(83), dur: 0.8, type: 'sine', vol: 0.06, det: 6, send: 0.5 });
+  voice({ f: mtof(88), dur: 0.6, type: 'triangle', vol: 0.04, send: 0.6 });
+  noise({ f: 1200, f2: 8000, ft: 'bandpass', q: 2, dur: 0.35, vol: 0.04, send: 0.3 });
+}
+function sndShieldEnd(){ voice({ f: mtof(76), f2: mtof(64), dur: 0.25, type: 'triangle', vol: 0.07, send: 0.3 }); }
+function sndMagnet(){
+  noise({ f: 200, f2: 3000, ft: 'bandpass', q: 3, dur: 0.45, atk: 0.2, vol: 0.12, send: 0.25 });
+  voice({ f: 110, f2: 440, dur: 0.45, type: 'sawtooth', vol: 0.085, lp: 600, lp2: 2400, send: 0.2 });
+}
+function sndBlock(){
+  const pan = orbPan();
+  voice({ f: 880, dur: 0.35, type: 'square', vol: 0.05, lp: 3000, pan, send: 0.4 });
+  voice({ f: 1318, dur: 0.3, type: 'sine', vol: 0.06, pan, send: 0.4 });
+  noise({ f: 2500, ft: 'bandpass', q: 3, dur: 0.12, vol: 0.12, pan });
+}
+function sndBlackhole(){
+  voice({ f: 90, f2: 28, dur: 1.8, type: 'sawtooth', vol: 0.14, lp: 900, lp2: 90, send: 0.4 });
+  voice({ f: 55, dur: 1.8, type: 'sine', vol: 0.2, atk: 0.2 });
+  noise({ f: 6000, f2: 150, dur: 1.4, atk: 0.5, vol: 0.12, send: 0.5 }); // 빨려 드는 바람
+}
+function sndBHEnd(){
+  voice({ f: 70, f2: 330, dur: 0.6, type: 'sine', vol: 0.12 });
+  noise({ f: 200, f2: 5000, ft: 'bandpass', q: 1, dur: 0.5, atk: 0.3, vol: 0.06, send: 0.4 });
+}
 function sndFever(){
-  [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.17), i * 70));
+  noise({ f: 400, f2: 9000, ft: 'bandpass', q: 0.9, dur: 0.6, atk: 0.4, vol: 0.09, send: 0.4 }); // 상승 스윕
+  noise({ at: 0.45, f: 7000, ft: 'highpass', dur: 1.4, vol: 0.08, send: 0.5 });                   // 크래시
+  voice({ at: 0.45, f: 65, f2: 40, dur: 0.5, type: 'sine', vol: 0.3 });                            // 임팩트
+  [69, 72, 76, 79, 84].forEach((m, i) => voice({ at: 0.45 + i * 0.05, f: mtof(m), dur: 0.6, type: 'sawtooth', vol: 0.035, lp: 4000, send: 0.4 }));
 }
-function sndFeverEnd(){ tone(880, 0.2, 'sine', 0.1, 440); }
-function sndCometWarn(){ tone(1100, 0.09, 'square', 0.1); setTimeout(() => tone(1100, 0.09, 'square', 0.1), 140); }
-function sndSwitch(){ tone(300, 0.09, 'triangle', 0.12, 520); }
+function sndFeverEnd(){ voice({ f: mtof(81), f2: mtof(69), dur: 0.4, type: 'triangle', vol: 0.08, send: 0.4 }); }
+function sndCometWarn(){
+  [0, 0.15].forEach(at => { voice({ at, f: 1320, dur: 0.1, type: 'square', vol: 0.05, lp: 3500 }); voice({ at, f: 1980, dur: 0.08, type: 'sine', vol: 0.04 }); });
+}
+function sndSwitch(){
+  const pan = orbPan();
+  noise({ f: 600, f2: 4000, ft: 'bandpass', q: 1.5, dur: 0.18, atk: 0.06, vol: 0.1, pan, send: 0.2 });
+  voice({ f: 330, f2: 660, dur: 0.16, type: 'triangle', vol: 0.11, pan, send: 0.25 });
+}
 
 /* ============================================================
-   BGM — 절차 생성 앰비언트 신스 (외부 파일 없음)
-   구성: 디튠 소우 패드(로우패스) + 서브 베이스 + 트라이앵글
-   아르페지오(점8분 딜레이 + 피드백) + 하이 쉬머
-   난이도↑ → 필터 개방(밝아짐), 블랙홀 중 → 어두워짐
+   BGM — 절차 생성 적응형 신스웨이브 (외부 파일 없음)
    ============================================================ */
 const MUSIC_VOL = 0.22;
-const BPM = 72, BAR = (60 / BPM) * 4; // 한 마디 ≈ 3.33초
+const BPM = 92, BEAT = 60 / BPM, STEP16 = BEAT / 4, BAR = BEAT * 4;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 // 코드 진행: Am9 → Fmaj7 → Cmaj7 → Em7 (몽환적 순환)
 const CHORDS = [
@@ -1187,93 +1316,163 @@ const CHORDS = [
 ];
 let musicOn = true;
 try { musicOn = localStorage.getItem('revolv_music') !== '0'; } catch(e){}
-let musicReady = false, musicGain = null, padFilter = null, delaySend = null;
-let nextBarT = 0, barIdx = 0;
+let musicReady = false;
+const MUS = { step: 0, next: 0, bars: [], layer: 0, force: null, forceBH: false, L: null, delay: null, bh: false };
+window.__music = MUS; // 미리보기 사운드 테스트 패널용 (force: 레이어 강제)
+
+function musicLayerTarget(){
+  if (MUS.force !== null) return MUS.force;
+  if (S.mode !== 'playing') return 0;
+  if (S.feverT > 0) return 3;
+  if (S.score >= 1000 || S.combo >= 5) return 2;
+  return 1;
+}
+function currentChord(){
+  if (!AC || !MUS.bars.length) return 0;
+  const now = AC.currentTime; let idx = MUS.bars[0].idx;
+  for (const b of MUS.bars) if (b.t <= now) idx = b.idx;
+  return idx;
+}
+const bhDetune = () => !!(MUS.forceBH || (S && S.bhActive));
 
 function ensureMusic(){
-  if (musicReady || !AC) return;
+  if (musicReady || !AC || !A) return;
   musicReady = true;
-  musicGain = AC.createGain();
-  musicGain.gain.value = 0;
-  musicGain.connect(AC.destination);
-  // 패드 전용 로우패스 (난이도에 따라 개방)
-  padFilter = AC.createBiquadFilter();
-  padFilter.type = 'lowpass'; padFilter.frequency.value = 560; padFilter.Q.value = 0.7;
-  padFilter.connect(musicGain);
-  // 점8분 딜레이 + 피드백 (몽환감의 핵심)
-  delaySend = AC.createGain(); delaySend.gain.value = 0.5;
-  const dly = AC.createDelay(1.0); dly.delayTime.value = (BAR / 8) * 1.5;
-  const fb  = AC.createGain(); fb.gain.value = 0.38;
-  const wet = AC.createGain(); wet.gain.value = 0.6;
-  delaySend.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(musicGain);
-  nextBarT = AC.currentTime + 0.1; barIdx = 0;
-  setInterval(musicLoop, 300); // 룩어헤드 스케줄러
+  const L = {};
+  // 사이드체인 덕: 킥이 칠 때 패드·베이스가 살짝 숨을 쉼
+  L.duck = AC.createGain(); L.duck.connect(A.music);
+  for (const k of ['pad', 'bass', 'kick', 'hat', 'arp', 'clap', 'lead']){
+    L[k] = AC.createGain(); L[k].gain.value = k === 'pad' ? 1 : 0;
+    L[k].connect(k === 'pad' || k === 'bass' ? L.duck : A.music);
+  }
+  L.bassF = AC.createBiquadFilter(); L.bassF.type = 'lowpass'; L.bassF.frequency.value = 650; L.bassF.Q.value = 2;
+  L.bassF.connect(L.bass);
+  // 패드 전용 로우패스 + 리버브 센드
+  L.padF = AC.createBiquadFilter(); L.padF.type = 'lowpass'; L.padF.frequency.value = 900; L.padF.Q.value = 0.6;
+  L.padF.connect(L.pad);
+  const pv = AC.createGain(); pv.gain.value = 0.5; L.pad.connect(pv); pv.connect(A.verbIn);
+  // 점8분 딜레이 (아르페지오·리드)
+  const dl = AC.createDelay(1.5); dl.delayTime.value = BEAT * 0.75;
+  const fb = AC.createGain(); fb.gain.value = 0.36;
+  const wet = AC.createGain(); wet.gain.value = 0.45;
+  const dlf = AC.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2800;
+  dl.connect(dlf).connect(fb).connect(dl); dlf.connect(wet).connect(A.music);
+  MUS.delay = dl; MUS.L = L;
+  MUS.next = AC.currentTime + 0.12; MUS.step = 0;
+  setInterval(musicTick, 90); // 룩어헤드 스케줄러
   applyMusicVol(1.5);
 }
-function musicLoop(){
-  if (!AC) return;
-  if (!musicOn){ nextBarT = Math.max(nextBarT, AC.currentTime + 0.1); return; }
-  while (nextBarT < AC.currentTime + 1.6){
-    scheduleBar(nextBarT, CHORDS[barIdx % CHORDS.length]);
-    barIdx++;
-    nextBarT += BAR;
+function musicTick(){
+  if (!AC || !MUS.L) return;
+  if (!musicOn){ MUS.next = Math.max(MUS.next, AC.currentTime + 0.1); return; }
+  while (MUS.next < AC.currentTime + 0.35){
+    musicStep(MUS.step, MUS.next);
+    MUS.step++; MUS.next += STEP16;
   }
 }
-function scheduleBar(t0, ch){
-  // 필터: 난이도로 개방, 블랙홀 중 어둡게
-  const cutoff = clamp(520 + difficulty() * 115 + (S.feverT > 0 ? 650 : 0), 520, 2600) * (S.bhActive ? 0.55 : 1);
-  padFilter.frequency.setTargetAtTime(cutoff, t0, 0.6);
-  // --- 패드: 3화음 × 디튠 페어 ---
-  for (let i = 0; i < 3; i++){
-    const f = mtof(ch.tones[i]);
-    for (const det of [-5, 5]){
-      const o = AC.createOscillator(), g = AC.createGain();
-      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.026, t0 + BAR * 0.35);
-      g.gain.linearRampToValueAtTime(0.0001, t0 + BAR * 1.05);
-      o.connect(g).connect(padFilter);
-      o.start(t0); o.stop(t0 + BAR * 1.1);
+// 음악 보이스 (레이어 노드로 출력)
+function mv(dest, t, f, dur, type, vol, atk, rel, det){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + (atk || 0.005));
+  g.gain.setValueAtTime(vol, t + Math.max(atk || 0.005, dur - (rel || dur * 0.6)));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(dest);
+  o.start(t); o.stop(t + dur + 0.05);
+  return g;
+}
+function mnoise(dest, t, dur, vol, ft, f, q){
+  const s = AC.createBufferSource(); s.buffer = A.noise;
+  const fl = AC.createBiquadFilter(); fl.type = ft; fl.frequency.value = f; fl.Q.value = q || 0.7;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl).connect(g).connect(dest);
+  s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.02);
+}
+const ARP = [0, 2, 1, 3, 2, 4, 3, 1, 0, 2, 4, 2, 3, 1, 2, 4];
+const LEAD = [ // 피버 리드 모티프 (코드 구성음 인덱스, -1 = 쉼)
+  [4, -1, -1, 3, -1, 2, -1, -1, 3, -1, 4, -1, -1, -1, 2, -1],
+  [3, -1, -1, 4, -1, 3, -1, 2, -1, -1, 1, -1, 2, -1, -1, -1],
+];
+function musicStep(step, t){
+  const L = MUS.L, s = step % 16, barN = Math.floor(step / 16);
+  const idx = barN % CHORDS.length, ch = CHORDS[idx];
+  const tr = MUS.bh ? -2 : 0; // 블랙홀: 한 음 내림
+  const F = m => mtof(m + tr);
+  if (s === 0){
+    // 마디 경계: 코드 기록 + 레이어 전환 + 필터
+    MUS.bars.push({ t, idx }); if (MUS.bars.length > 6) MUS.bars.shift();
+    MUS.bh = bhDetune();
+    const lv = musicLayerTarget(); MUS.layer = lv;
+    const set = (k, on, v) => L[k].gain.setTargetAtTime(on ? (v || 1) : 0, t, 0.35);
+    set('bass', lv >= 1); set('kick', lv >= 1);
+    set('hat', lv >= 2); set('arp', lv >= 2, lv >= 3 ? 1 : 0.85);
+    set('clap', lv >= 3); set('lead', lv >= 3);
+    const playing = S.mode === 'playing' || MUS.force !== null;
+    L.padF.frequency.setTargetAtTime((playing ? 1100 + lv * 450 : 800), t, 0.8);
+    A.mFilter.frequency.setTargetAtTime(MUS.bh ? 650 : 18000, t, MUS.bh ? 0.25 : 0.6);
+    // 패드: 4음 × 디튠 페어 쏘우, 느린 어택
+    for (let i = 0; i < 4; i++){
+      const f = F(ch.tones[i]);
+      mv(L.padF, t, f, BAR * 1.08, 'sawtooth', 0.018, BAR * 0.3, BAR * 0.5, -7);
+      mv(L.padF, t, f, BAR * 1.08, 'sawtooth', 0.018, BAR * 0.3, BAR * 0.5, 7);
+    }
+    mv(L.pad, t, F(ch.root + 12), BAR * 1.05, 'sine', 0.05, 0.3, BAR * 0.5); // 따뜻한 저역
+    if (barN % 2 === 0) mv(L.pad, t + BEAT, F(ch.tones[4] + 12), BAR * 1.6, 'sine', 0.014, BAR * 0.5, BAR); // 쉬머
+  }
+  // 베이스: 8분 펄스 (옥타브 바운스), 사이드체인 느낌으로 박마다 숨쉬기
+  if (s % 2 === 0){
+    const oct = (s % 8 === 6) ? 12 : 0;
+    mv(L.bassF, t, F(ch.root + oct), STEP16 * 1.8, 'sawtooth', 0.08, 0.004, STEP16);
+  }
+  if (s % 2 === 0) mv(L.bass, t, F(ch.root - 12), STEP16 * 1.8, 'sine', 0.09, 0.004, STEP16);
+  // 킥: 4분 (four on the floor)
+  if (s % 4 === 0){
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g).connect(L.kick); o.start(t); o.stop(t + 0.35);
+    if (MUS.layer >= 1){ // 사이드체인
+      L.duck.gain.setValueAtTime(0.5, t + 0.005);
+      L.duck.gain.linearRampToValueAtTime(1, t + BEAT * 0.7);
     }
   }
-  // --- 서브 베이스 ---
-  const b = AC.createOscillator(), bg = AC.createGain();
-  b.type = 'sine'; b.frequency.value = mtof(ch.root);
-  bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.linearRampToValueAtTime(0.085, t0 + 0.12);
-  bg.gain.setValueAtTime(0.085, t0 + BAR * 0.6);
-  bg.gain.linearRampToValueAtTime(0.0001, t0 + BAR);
-  b.connect(bg).connect(musicGain);
-  b.start(t0); b.stop(t0 + BAR + 0.05);
-  // --- 아르페지오 (8분음표, 딜레이 센드) ---
-  const pat = [0, 2, 4, 3, 1, 4, 2, 3];
-  for (let i = 0; i < 8; i++){
-    if (Math.random() < 0.15) continue; // 가끔 쉼표 — 기계적이지 않게
-    const t = t0 + i * (BAR / 8);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'triangle';
-    o.frequency.value = mtof(ch.tones[pat[i]] + 12);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.05, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-    o.connect(g);
-    g.connect(musicGain);
-    g.connect(delaySend);
-    o.start(t); o.stop(t + 0.55);
+  // 하이햇: 오프비트 8분 + 피버엔 16분
+  if (s % 4 === 2) mnoise(L.hat, t, 0.05, 0.07, 'highpass', 8000);
+  else if (MUS.layer >= 3 && s % 2 === 1) mnoise(L.hat, t, 0.03, 0.03, 'highpass', 9500);
+  // 클랩: 2·4박
+  if (s === 4 || s === 12){ mnoise(L.clap, t, 0.16, 0.13, 'bandpass', 1500, 0.9); mnoise(L.clap, t + 0.012, 0.12, 0.08, 'bandpass', 2400, 1.2); }
+  // 아르페지오: 16분, 딜레이 센드
+  {
+    const m = ch.tones[ARP[s]] + 12, d = MUS.layer >= 3 ? 1 : (s % 2 === 0 ? 1 : 0.6);
+    const g = mv(L.arp, t, F(m), STEP16 * 1.6, 'square', 0.022 * d, 0.003, STEP16);
+    const sd = AC.createGain(); sd.gain.value = 0.6; g.connect(sd); sd.connect(MUS.delay);
   }
-  // --- 하이 쉬머 (두 마디에 한 번, 긴 잔향) ---
-  if (barIdx % 2 === 0){
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine'; o.frequency.value = mtof(ch.tones[4] + 12);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.016, t0 + BAR * 0.5);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + BAR * 2);
-    o.connect(g).connect(musicGain);
-    o.start(t0); o.stop(t0 + BAR * 2 + 0.1);
+  // 리드: 피버 전용 모티프
+  {
+    const n = LEAD[barN % 2][s];
+    if (n >= 0){
+      const f = F(ch.tones[n] + 12);
+      const g1 = mv(L.lead, t, f, STEP16 * 3.2, 'sawtooth', 0.03, 0.01, STEP16 * 2, -6);
+      const g2 = mv(L.lead, t, f, STEP16 * 3.2, 'square', 0.02, 0.01, STEP16 * 2, 6);
+      const sd = AC.createGain(); sd.gain.value = 0.5; g1.connect(sd); g2.connect(sd); sd.connect(MUS.delay);
+    }
   }
 }
 function setMusicVol(v, t){
-  if (musicGain && AC) musicGain.gain.setTargetAtTime(v, AC.currentTime, t || 0.3);
+  if (A && AC) A.music.gain.setTargetAtTime(v * musicVolU * 2.6, AC.currentTime, t || 0.3);
+}
+function setSfxVol(v){
+  sfxVolU = clamp(v, 0, 1);
+  try { localStorage.setItem('revolv_vol_s', String(sfxVolU)); } catch(e){}
+  if (A && AC) A.sfx.gain.setTargetAtTime(sfxVolU, AC.currentTime, 0.05);
+}
+function setMusicUserVol(v){
+  musicVolU = clamp(v, 0, 1);
+  try { localStorage.setItem('revolv_vol_m', String(musicVolU)); } catch(e){}
+  applyMusicVol(0.1);
 }
 function toggleMusic(){
   musicOn = !musicOn;
@@ -1283,110 +1482,9 @@ function toggleMusic(){
   applyMusicVol(musicOn ? undefined : 0.2); // 음소거 중이면 applyMusicVol이 0을 유지
 }
 
-/* ============================================================
-   BGM — 절차적 앰비언트 음악 (외부 파일 없음)
-   구성: 느린 패드(디튠 2겹) + 사인 베이스 + 에코 아르페지오 + 고음 스파클
-   진행: Am7 → Fmaj7 → Cmaj7 → Em7 (몽환적 4코드 루프, 약 15초 주기)
-   난이도가 오르면 필터가 밝아지고, 블랙홀 중엔 어둡게 잠깁니다.
-   ============================================================ */
-const BGM_VOL = 0.16;
-const BGM_STEP = 0.235; // 8분음표 길이 (약 64 BPM 셔플감)
-// 음정은 A4(440Hz) 기준 반음 오프셋으로 표기
-const noteF = semi => 440 * Math.pow(2, semi / 12);
-const PROG = [
-  { bass: -24, pad: [-12, -9, -5],  arp: [-9, -5, -2, 3]  },  // Am7  (+C5)
-  { bass: -28, pad: [-16, -12, -9], arp: [-12, -9, -5, 0] },  // Fmaj7(+A4)
-  { bass: -21, pad: [-9, -5, -2],   arp: [-5, -2, 2, 7]   },  // Cmaj7(+E5)
-  { bass: -29, pad: [-17, -14, -10],arp: [-10, -7, -2, 5] },  // Em7  (+D5)
-];
-const ARP_PAT = [0,2,1,3, 2,0,3,1, 0,2,1,3, 2,3,1,2];
-
-const BGM = { on: false, timer: null, next: 0, step: 0, nodes: null };
-
-function bgmVoice(freq, t0, dur, type, vol, dest, attack){
-  const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.value = freq;
-  const a = attack || 0.02;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(dest);
-  o.start(t0); o.stop(t0 + dur + 0.1);
-}
-
-function bgmStart(){
-  const ac = audioCtx(); if (!ac || BGM.on) return;
-  if (!BGM.nodes){
-    const master = ac.createGain();
-    master.gain.value = muted ? 0 : BGM_VOL;
-    const filter = ac.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 1000; filter.Q.value = 0.6;
-    const delay = ac.createDelay(1); delay.delayTime.value = 0.34;
-    const fb = ac.createGain(); fb.gain.value = 0.38; // 에코 피드백
-    delay.connect(fb).connect(delay);
-    delay.connect(filter);
-    filter.connect(master).connect(ac.destination);
-    BGM.nodes = { master, filter, delay, dry: filter };
-  }
-  BGM.on = true;
-  BGM.step = 0;
-  BGM.next = ac.currentTime + 0.1;
-  BGM.nodes.master.gain.setTargetAtTime(muted ? 0 : BGM_VOL, ac.currentTime, 0.4);
-  BGM.timer = setInterval(bgmTick, 60);
-}
-
-function bgmStop(fade){
-  if (!BGM.on) return;
-  BGM.on = false;
-  clearInterval(BGM.timer);
-  if (BGM.nodes && AC) BGM.nodes.master.gain.setTargetAtTime(0, AC.currentTime, fade || 0.5);
-}
-
-// 룩어헤드 스케줄러: 0.35초 앞까지 미리 예약해 타이밍 안정성 확보
-function bgmTick(){
-  if (!AC || !BGM.on) return;
-  while (BGM.next < AC.currentTime + 0.35){
-    bgmScheduleStep(BGM.step, BGM.next);
-    BGM.step++;
-    BGM.next += BGM_STEP;
-  }
-}
-
-function bgmScheduleStep(step, t){
-  const n = BGM.nodes;
-  const lvl = difficulty();
-  const ch = PROG[Math.floor(step / 16) % PROG.length];
-  const loc = step % 16;
-
-  if (loc === 0){
-    // 필터 밝기: 레벨이 오르면 밝게, 블랙홀 중에는 어둡게 잠김
-    const cut = S.bhActive ? 520 : 1000 + lvl * 130;
-    n.filter.frequency.setTargetAtTime(cut, t, 0.8);
-    // 패드: 디튠 2겹 × 3음 (느린 어택으로 몽환감)
-    for (const s of ch.pad){
-      const f = noteF(s);
-      bgmVoice(f,         t, 4.4, 'triangle', 0.05, n.dry, 1.4);
-      bgmVoice(f * 1.005, t, 4.4, 'sawtooth', 0.018, n.dry, 1.7);
-    }
-    // 베이스
-    bgmVoice(noteF(ch.bass), t, 3.6, 'sine', 0.1, n.dry, 0.4);
-  }
-  // 아르페지오: 에코 딜레이를 타고 흩어짐. 레벨↑ = 밀도↑
-  if (Math.random() < 0.55 + lvl * 0.03){
-    const oct = (loc % 8 === 6) ? 12 : 0; // 가끔 한 옥타브 위로 도약
-    const f = noteF(ch.arp[ARP_PAT[loc]] + oct);
-    bgmVoice(f, t, 0.5, 'sine', 0.07, n.delay, 0.01);
-    bgmVoice(f, t, 0.5, 'triangle', 0.028, n.dry, 0.01);
-  }
-  // 스파클: 드물게 반짝이는 고음
-  if (loc === 12 && Math.random() < 0.4){
-    bgmVoice(noteF(ch.arp[3] + 24), t, 1.3, 'sine', 0.024, n.delay, 0.06);
-  }
-}
-
 // ---------- 음소거 토글 ----------
 // 🔊 버튼 = 전체 음소거(효과음 + BGM). ♪ 버튼(musicOn)은 BGM만 별도 토글.
-// 효과음은 tone()/noiseBurst()에서 muted 플래그를 직접 확인하므로 여기선 BGM 볼륨만 처리.
+// 효과음은 voice()/noise()에서 muted 플래그를 직접 확인하므로 여기선 BGM 볼륨만 처리.
 function setMuted(m){
   muted = m;
   if ($('btn-sound')) $('btn-sound').textContent = m ? '🔇' : '🔊';
@@ -3774,6 +3872,12 @@ $('btn-music').addEventListener('pointerdown', e => {
   audioCtx();
   toggleMusic();
 });
+// 볼륨 슬라이더 (일시정지 화면): 조작해도 일시정지가 풀리지 않게 이벤트 차단
+$('vol-m').value = Math.round(musicVolU * 100); $('vol-s').value = Math.round(sfxVolU * 100);
+for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend']) $('vol-box').addEventListener(ev, e => e.stopPropagation());
+$('vol-m').addEventListener('input', e => { audioCtx(); setMusicUserVol(e.target.value / 100); });
+$('vol-s').addEventListener('input', e => { audioCtx(); setSfxVol(e.target.value / 100); });
+$('vol-s').addEventListener('change', () => sndClick());
 // 음소거 토글 버튼 (효과음 + BGM 전체)
 $('btn-sound').addEventListener('pointerdown', e => {
   e.stopPropagation(); e.preventDefault();
