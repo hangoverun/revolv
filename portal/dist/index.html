@@ -3453,8 +3453,11 @@ function dailyEvent(key, val){
 function onMissionDone(m){
   track('daily_mission_complete', { mission: m.k, target: m.n });
   if (S.mode === 'playing'){
-    popText(CX, CY + R + 34, L[lang].dailyClear, '125,249,255', 18);
-    sndCollect(12);
+    // 같은 순간 미션 여러 개가 완료되면 문구가 겹치지 않게 아래로 한 줄씩
+    const now = performance.now(), stack = now - (onMissionDone.t || 0) < 900 ? (onMissionDone.n || 0) + 1 : 0;
+    onMissionDone.t = now; onMissionDone.n = stack;
+    popText(CX, CY + R + 34 + stack * 24, L[lang].dailyClear, '125,249,255', 18);
+    if (!stack) sndCollect(12);
   }
   if (!D.all && D.m.every(x => x.done)){
     D.all = true;

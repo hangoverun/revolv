@@ -29,9 +29,5 @@ const CLIPS = [
     setup: () => { S.score = 15420; S.best = 12000; S.rushDone = true; },
     at: [[0.2, () => { showGameOver(); }]] },
 ];
-      D.all = false; saveDaily(); S.score = 1500; S.rushDone = true; S.combo = 7; S.comboTimer = 4;
-    },
-    at: [[0.25, () => { collectSpark(CX, CY - R); }], [1.3, () => { renderDaily(); $('daily').classList.add('show'); }]] },
-];
 
 record({ file: FILE, out: OUT, view: VIEW, clips: CLIPS });
