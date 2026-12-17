@@ -11,7 +11,7 @@ const CAPS = {
   fever:         { k: 'BIGGER', t: 'SUPERNOVA FEVER', s: 'Double score', y: 0.735 },
   dual:          { k: 'LATE GAME', t: 'DUAL ORBIT', s: 'Switch rings. Dodge comets.', y: 0.735 },
   skins:         { k: 'NEW', t: 'TRAIL PREVIEW', s: 'See every skin in motion', y: 0.765 },
-  record:        { k: 'NEW', t: 'RECORD FIREWORKS', s: 'Beat your best in style', y: 0.765 },
+  record:        { k: 'NEW', t: 'RECORD FIREWORKS', s: 'Beat your best in style', y: 0.85 },
   'outro-top':   { k: 'FREE TO PLAY', t: 'PLAY NOW', y: 0.17 },
   'outro-bot':   { s: 'No install · Link in bio', k: '@PLAYREVOLV', y: 0.775 },
 };

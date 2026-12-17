@@ -30,7 +30,7 @@ import json,sys
 c=[x for x in json.load(open(sys.argv[1])) if x['name']==sys.argv[2]][0]; print(c['path'], c['start'], c['dur'])
 " "$CLIPDIR/clips.json" "$name")
   ffmpeg -y -loglevel error -ss "$start" -t "$dur" -i "$path" -loop 1 -t "$dur" -i "$CAPDIR/cap-$name.png" \
-    -filter_complex "[0:v]scale=${W}:${H}:flags=lanczos,fps=$FPS,setpts=PTS-STARTPTS[v];[1:v]$capfade[c];[v][c]overlay,format=yuv420p" \
+    -filter_complex "[0:v]hqdn3d=2:2:6:6,scale=${W}:${H}:flags=lanczos,fps=$FPS,setpts=PTS-STARTPTS[v];[1:v]$capfade[c];[v][c]overlay,format=yuv420p" \
     -t "$dur" "${enc[@]}" "$TMP/$name.mp4"
 }
 
@@ -50,5 +50,5 @@ for i in "${!ORDER[@]}"; do
   prev="x$i"; acc=$(python3 -c "print(round($acc-$FADE+$d,3))")
 done
 ffmpeg -y -loglevel error "${inputs[@]}" -filter_complex "${filter%;}" -map "[$prev]" \
-  -an -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -movflags +faststart "$OUT"
+  -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart "$OUT"
 echo "OK $OUT (${acc}s)"
