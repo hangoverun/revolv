@@ -1482,6 +1482,9 @@ let stars = [];     // 배경 별 {x,y,z,tw}
 let shakeT = 0, shakeMag = 0;   // 화면 흔들림
 let flashA = 0, flashColor = '255,45,120'; // 화면 플래시
 let ringPulse = 0;              // 궤도 링 펄스
+let camPunch = 0, camCombo = 0;  // T-55 카메라: 이벤트 펀치 줌 / 고콤보 미세 줌인
+let slowT = 0;                  // T-55 사망 슬로모션 남은 시간(실시간)
+let dualAnim = 1;               // T-55 듀얼 오빗 링 펼침 진행(0→1)
 let hueShift = 0;               // 레벨업 시 배경 색조 변화
 let spikeSpawnT = 0;            // 스파이크 스폰 타이머
 let spikeGrace = 0;             // 스파이크 스폰 유예 (듀얼 오빗 해금 직후)
@@ -1555,14 +1558,69 @@ function spawnComet(){
 }
 
 // ---------- 이펙트 생성 ----------
-function burst(x, y, color, n, speed){
+// T-55 파티클: dot(빛 알갱이) · streak(속도 방향 빛줄기) · shard(회전하는 파편)
+//   opt: { streak: 빛줄기 비율, g: 중력(px/s², 음수면 상승), life: [최소,최대], size: [최소,최대], kind }
+function pmax(){ return (typeof FX !== 'undefined' && FX && FX.tier === 'high') ? 700 : 360; }
+function addP(p){
+  if (particles.length >= pmax()) particles.shift();
+  particles.push(p);
+}
+function burst(x, y, color, n, speed, opt){
+  opt = opt || {};
   if (REDUCED) n = Math.floor(n / 2);
+  const lf = opt.life || [0.35, 0.8], sz = opt.size || [1.5, 3.5];
   for (let i = 0; i < n; i++){
     const a = Math.random() * TAU, v = rand(speed * 0.3, speed);
-    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-                     life: rand(0.35, 0.8), max: 0.8,
-                     size: rand(1.5, 3.5), color });
+    const life = rand(lf[0], lf[1]);
+    addP({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life,
+           size: rand(sz[0], sz[1]), color, g: opt.g || 0,
+           k: opt.kind || (Math.random() < (opt.streak || 0) ? 'streak' : 'dot'),
+           rot: Math.random() * TAU, vr: rand(-9, 9) });
   }
+}
+// 빛 알갱이 스프라이트 (색별 캐시) — 원형 글로우 + 흰 심지
+const glowSprites = {};
+function glowSprite(rgb){
+  let c = glowSprites[rgb];
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.18, 'rgba(' + rgb + ',1)');
+  gr.addColorStop(0.45, 'rgba(' + rgb + ',.35)');
+  gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  if (Object.keys(glowSprites).length > 48) for (const k in glowSprites) delete glowSprites[k]; // 프리즘 색 누적 방지
+  return glowSprites[rgb] = c;
+}
+function drawParticles(){
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of particles){
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.k === 'streak'){
+      const sp = Math.hypot(p.vx, p.vy), len = clamp(sp * 0.06, 3, 46) * (0.4 + a * 0.6);
+      if (sp < 1) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx / sp * len, p.y - p.vy / sp * len);
+      ctx.strokeStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')';
+      ctx.lineWidth = p.size * 0.7; ctx.lineCap = 'round';
+      ctx.stroke();
+    } else if (p.k === 'shard'){
+      const s = p.size * (0.6 + a * 0.4);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.beginPath(); ctx.moveTo(0, -s * 1.6); ctx.lineTo(s, s); ctx.lineTo(-s * 0.9, s * 0.7); ctx.closePath();
+      ctx.fillStyle = 'rgba(' + p.color + ',' + (a * 0.9).toFixed(3) + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (a * 0.7).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    } else {
+      const s = p.size * 2.4;
+      ctx.globalAlpha = a;
+      ctx.drawImage(glowSprite(p.color), p.x - s, p.y - s, s * 2, s * 2);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
 }
 function popText(x, y, txt, color, size){
   texts.push({ x, y, txt, life: 0.9, max: 0.9, color, size: size || 18 });
@@ -1581,6 +1639,7 @@ function flash(color, a){ flashColor = color; flashA = Math.max(flashA, a); }
 // ---------- 조작: 방향 반전 ----------
 function reverse(){
   P.dir *= -1;
+  camPunch = Math.min(camPunch + 0.014, 0.05);
   if (guide) endGuide(true);
   sndReverse();
   const { x: px, y: py } = pPos();
@@ -1850,7 +1909,7 @@ function startGame(){
   S.collected = 0; S.time = 0; S.level = 0;
   P.angle = -Math.PI / 2; P.dir = 1; P.speed = targetSpeed();
   items = []; particles = []; texts = []; ripples = []; trail = [];
-  spikeSpawnT = 1.4; hueShift = 0;
+  spikeSpawnT = 1.4; hueShift = 0; camPunch = 0; slowT = 0; dualAnim = 1;
   S.shieldGauge = 0; S.shieldT = 0; S.magnetGauge = 0;
   S.nextEvent = FIRST_EVENT_AT; S.eventIdx = 0;
   S.rushT = 0; S.rushDone = false; S.goalFrom = 0;
@@ -1886,9 +1945,15 @@ function die(spike){
   S.mode = 'dying'; S.dyingT = 0;
   $('btn-pause').classList.remove('show');
   const { x: px, y: py } = pPos();
-  burst(px, py, skinCols(curSkin()).rgb, 46, 320);
-  burst(px, py, '255,45,120', 30, 220);
+  const sc = skinCols(curSkin()).rgb;
+  burst(px, py, sc, 40, 320, { streak: 0.4 });
+  burst(px, py, '255,45,120', 26, 220);
+  burst(px, py, sc, 16, 260, { kind: 'shard', life: [0.7, 1.1], size: [3, 6] }); // 오브 파편
+  burst(px, py, '255,255,255', 10, 520, { kind: 'streak', life: [0.25, 0.45], size: [1.5, 2.2] });
   ripple(px, py, '255,45,120', 160);
+  if (typeof FX !== 'undefined' && FX) FX.shock(px, py, 460, 1.5);
+  slowT = REDUCED ? 0 : 0.45; // 0.45초 슬로모션
+  camPunch = 0.06;
   shake(16, 0.55);
   flash('255,45,120', 0.5);
   sndDeath();
@@ -2263,6 +2328,8 @@ function update(dt){
     const p = particles[i];
     p.x += p.vx * dt; p.y += p.vy * dt;
     p.vx *= (1 - 2.2 * dt); p.vy *= (1 - 2.2 * dt);
+    if (p.g) p.vy += p.g * dt;
+    if (p.vr) p.rot += p.vr * dt;
     p.life -= dt;
     if (p.life <= 0) particles.splice(i, 1);
   }
@@ -2279,6 +2346,10 @@ function update(dt){
   if (shakeT > 0) shakeT -= dt; else shakeMag = 0;
   if (flashA > 0) flashA = Math.max(0, flashA - dt * 1.8);
   if (ringPulse > 0) ringPulse = Math.max(0, ringPulse - dt * 3);
+  camPunch *= Math.exp(-dt * 5);
+  const comboZ = S.mode === 'playing' ? clamp(((S.combo || 1) - 1) / 12, 0, 1) * 0.022 : 0;
+  camCombo += (comboZ - camCombo) * Math.min(1, dt * 2);
+  if (dualAnim < 1) dualAnim = Math.min(1, dualAnim + dt / 0.9);
 
   if (S.mode === 'dying'){
     S.dyingT += dt;
@@ -2291,6 +2362,7 @@ function update(dt){
   if (S.mode === 'menu'){
     P.angle += 0.8 * dt;
     pushTrail();
+    emitSkinFx(dt);
     return;
   }
 
@@ -2299,6 +2371,7 @@ function update(dt){
 
   // ===== 플레이 중 =====
   S.time += dt;
+  emitSkinFx(dt);
 
   // ----- 스킬 게이지 (무적은 7초 주기로 항상 충전) -----
   S.shieldGauge = Math.min(SHIELD_CD, S.shieldGauge + dt);
@@ -2316,6 +2389,13 @@ function update(dt){
     S.rushDone = true; S.rushT = RUSH_DUR; S.goalFrom = RUSH_AT;
     popText(CX, CY - R - 44, 'SPARK RUSH!', '125,249,255', 24);
     ripple(CX, CY, '125,249,255', R * 1.5);
+    // 궤도를 따라 터지는 빛줄기 링
+    for (let i = 0; i < 48; i++){
+      const a = i / 48 * TAU, v = rand(120, 260);
+      addP({ x: CX + Math.cos(a) * R, y: CY + Math.sin(a) * R, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+             life: 0.7, max: 0.7, size: 2.2, color: i % 3 ? '125,249,255' : '255,255,255', k: 'streak' });
+    }
+    camPunch = 0.035;
     flash('125,249,255', 0.18);
     shake(4, 0.25);
     sndCollect(6);
@@ -2333,6 +2413,12 @@ function update(dt){
       ripple(CX, CY, '178,107,255', R * 1.6);
       flash('120,60,255', 0.3);
       shake(10, 0.5);
+      camPunch = 0.09; // 빨려 들어가는 줌
+      for (let i = 0; i < 70; i++){ // 바깥에서 중심으로 쏟아지는 입자
+        const a = Math.random() * TAU, d0 = R * rand(1.3, 2.2), v = rand(260, 480);
+        addP({ x: CX + Math.cos(a) * d0, y: CY + Math.sin(a) * d0, vx: -Math.cos(a) * v, vy: -Math.sin(a) * v,
+               life: 0.55, max: 0.55, size: rand(1.5, 2.8), color: i % 4 ? '178,107,255' : '255,255,255', k: 'streak' });
+      }
       sndBlackhole();
       track('milestone', { type: 'black_hole', score: S.score });
       if (S.eventIdx === 0) adaptT = ADAPT_DUR; // 이번 판 첫 블랙홀: 적응 감속
@@ -2345,6 +2431,9 @@ function update(dt){
       ripple(CX, CY, '255,209,102', R * 1.7);
       flash('255,190,80', 0.28);
       shake(6, 0.35);
+      camPunch = -0.05; // 폭발하듯 밀려나는 줌
+      burst(CX, CY, '255,209,102', 70, 620, { streak: 0.8, life: [0.5, 1.0], size: [1.6, 3] });
+      burst(CX, CY, '255,250,220', 24, 300, { life: [0.4, 0.8], size: [2.5, 4.5] });
       sndFever();
       track('milestone', { type: 'supernova_fever', score: S.score });
       dailyEvent('fever', 1);
@@ -2376,6 +2465,7 @@ function update(dt){
   // ----- 듀얼 오빗 해금 (12000점) -----
   if (!S.dual && S.score >= DUAL_AT){
     S.dual = true; S.goalFrom = Math.max(S.goalFrom, DUAL_AT);
+    dualAnim = 0; camPunch = -0.06;
     track('milestone', { type: 'dual_orbit', score: S.score });
     adaptT = Math.max(adaptT, 7); // 듀얼 오빗 적응 시간
     // 모든 스파이크 소멸 (연습 공간 확보) — 파티클 연출과 함께
@@ -2558,6 +2648,36 @@ function pushTrail(){
   if (trail.length > 26) trail.shift();
   for (const t of trail) t.life -= 0.016;
 }
+// T-55 스킨별 고유 파티클 (초당 개수, 모양, 움직임이 스킨마다 다름)
+const SKIN_FX = {
+  nova:   { rate: 22, cols: ['125,249,255', '200,255,255'], sp: 30, size: [1.2, 2.6] },
+  ember:  { rate: 34, cols: ['255,140,70', '255,210,120', '255,80,40'], sp: 26, g: -70, size: [1.4, 3.2], life: [0.4, 0.9] },
+  aurora: { rate: 26, cols: ['90,255,160', '125,249,255'], sp: 46, wave: true, size: [1.4, 3] },
+  violet: { rate: 24, cols: ['178,107,255', '230,200,255'], sp: 40, streak: 0.35, size: [1.3, 2.8] },
+  solar:  { rate: 30, cols: ['255,209,102', '255,245,200'], sp: 90, streak: 0.7, size: [1.4, 2.6] },
+  prism:  { rate: 32, prism: true, sp: 40, size: [1.4, 3] },
+  lunar:  { rate: 18, cols: ['220,228,255', '255,255,255'], sp: 16, size: [1, 2.2], life: [0.6, 1.2] },
+  nebula: { rate: 14, cols: ['255,110,200', '200,120,255'], sp: 18, size: [3.5, 6.5], life: [0.6, 1.1] },
+};
+let skinEmitAcc = 0;
+function emitSkinFx(dt){
+  const sk = curSkin(), f = SKIN_FX[sk.id] || SKIN_FX.nova;
+  skinEmitAcc += dt * f.rate * (REDUCED ? 0.4 : 1) * (pmax() > 400 ? 1 : 0.6);
+  const { x: px, y: py } = pPos();
+  const back = P.angle - P.dir * Math.PI / 2; // 진행 반대 방향
+  while (skinEmitAcc >= 1){
+    skinEmitAcc--;
+    const col = f.prism ? hslRgb((performance.now() / 6 + Math.random() * 60) % 360, 1, 0.65) : f.cols[(Math.random() * f.cols.length) | 0];
+    const a = back + rand(-0.6, 0.6), v = rand(f.sp * 0.4, f.sp);
+    const lf = f.life || [0.35, 0.7], life = rand(lf[0], lf[1]);
+    const side = f.wave ? Math.sin(performance.now() / 120) * 40 : 0;
+    addP({ x: px + rand(-3, 3), y: py + rand(-3, 3),
+           vx: Math.cos(a) * v + Math.cos(back + Math.PI / 2) * side,
+           vy: Math.sin(a) * v + Math.sin(back + Math.PI / 2) * side,
+           life, max: life, size: rand(f.size[0], f.size[1]), color: col, g: f.g || 0,
+           k: Math.random() < (f.streak || 0) ? 'streak' : 'dot' });
+  }
+}
 
 // ----- 스파크 획득 처리 (일반 획득 / 자석 흡수 공용) -----
 function collectSpark(x, y, pulled){
@@ -2574,7 +2694,8 @@ function collectSpark(x, y, pulled){
   updateCombo();
   popText(x, y - 18, '+' + gain, fever ? '255,235,170' : '255,209,102', (S.combo >= 3 || fever) ? 22 : 17);
   if (S.combo >= 2) popText(x, y - 44, '×' + S.combo, '178,107,255', 15);
-  burst(x, y, '255,209,102', 16 + Math.min(S.combo * 2, 14), 190);
+  burst(x, y, '255,209,102', 12 + Math.min(S.combo * 2, 14), 190, { streak: 0.35 });
+  burst(x, y, '255,250,225', 4 + Math.min(S.combo, 8), 420, { kind: 'streak', life: [0.2, 0.38], size: [1.4, 2] }); // 빛살
   ripple(x, y, '255,209,102', 52);
   ringPulse = 1;
   if (S.combo >= 4) shake(3, 0.12);
@@ -2608,6 +2729,8 @@ function render(){
   if (shakeT > 0){
     ctx.translate(rand(-shakeMag, shakeMag), rand(-shakeMag, shakeMag));
   }
+  const camZ = 1 + (REDUCED ? 0 : camPunch + camCombo);
+  if (camZ !== 1){ ctx.translate(CX, CY); ctx.scale(camZ, camZ); ctx.translate(-CX, -CY); }
 
   // 궤도 링 (피버 중 황금빛)
   const ringCol = S.feverT > 0 ? '255,209,102' : '140,150,255';
@@ -2615,16 +2738,24 @@ function render(){
   drawRingDeco(ringCol);
   ctx.beginPath();
   ctx.arc(CX, CY, R, 0, TAU);
-  ctx.strokeStyle = 'rgba(' + ringCol + ',' + (0.38 + ringPulse * 0.5) + ')';
-  ctx.lineWidth = 1.5 + ringPulse * 2.5;
+  const comboK = S.mode === 'playing' ? clamp(((S.combo || 1) - 1) / 12, 0, 1) : 0; // T-55 콤보가 오를수록 궤도가 강해짐
+  ctx.strokeStyle = 'rgba(' + ringCol + ',' + Math.min(1, 0.38 + comboK * 0.2 + ringPulse * 0.5) + ')';
+  ctx.lineWidth = 1.5 + comboK * 1.6 + ringPulse * 2.5;
   ctx.shadowColor = ringGlow;
-  ctx.shadowBlur = 8 + ringPulse * 18;
+  ctx.shadowBlur = 8 + comboK * 10 + ringPulse * 18;
   ctx.stroke();
   ctx.shadowBlur = 0;
   // 바깥 궤도 (듀얼 오빗 해금 시)
   if (S.dual){
+    const dk = 1 - Math.pow(1 - dualAnim, 3); // 이징
     ctx.beginPath();
-    ctx.arc(CX, CY, R * RING_OUT, 0, TAU);
+    ctx.arc(CX, CY, R * RING_OUT, -Math.PI / 2, -Math.PI / 2 + TAU * dk);
+    if (dualAnim < 1){ // 펼쳐지는 링의 머리 빛
+      const ha = -Math.PI / 2 + TAU * dk;
+      glowDot(CX + Math.cos(ha) * R * RING_OUT, CY + Math.sin(ha) * R * RING_OUT, 26, '210,170,255', 0.9);
+      ctx.beginPath();
+      ctx.arc(CX, CY, R * RING_OUT, -Math.PI / 2, ha);
+    }
     ctx.strokeStyle = 'rgba(178,107,255,' + (0.22 + ringPulse * 0.4) + ')';
     ctx.lineWidth = 1.5 + ringPulse * 2;
     ctx.shadowColor = 'rgba(178,107,255,0.8)';
@@ -2659,16 +2790,21 @@ function render(){
 
   // 플레이어 잔상 (트레일)
   if (!dying){
+    // T-55 리본 트레일: 꼬리로 갈수록 가늘고 투명해지는 빛의 띠 (바깥 색 + 안쪽 흰 심지)
     ctx.globalCompositeOperation = 'lighter';
     const trailRgb = skinCols(curSkin()).rgb;
-    for (let i = 0; i < trail.length; i++){
-      const t = trail[i];
-      if (t.life <= 0) continue;
+    ctx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++){
+      const t0 = trail[i - 1], t = trail[i];
+      if (t.life <= 0 || Math.hypot(t.x - t0.x, t.y - t0.y) > 40) continue; // 순간이동(궤도 전환 등) 구간은 잇지 않음
       const k = i / trail.length;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, P.r * k * 0.85, 0, TAU);
-      ctx.fillStyle = 'rgba(' + trailRgb + ',' + (0.16 * k).toFixed(3) + ')';
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t.x, t.y);
+      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.34 * k * k).toFixed(3) + ')';
+      ctx.lineWidth = P.r * 1.7 * k;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.28 * k * k * k).toFixed(3) + ')';
+      ctx.lineWidth = P.r * 0.55 * k;
+      ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
 
@@ -2710,13 +2846,7 @@ function render(){
   }
 
   // 파티클
-  ctx.globalCompositeOperation = 'lighter';
-  for (const p of particles){
-    const a = clamp(p.life / p.max, 0, 1);
-    ctx.fillStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')';
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalCompositeOperation = 'source-over';
+  drawParticles();
 
   // 플로팅 텍스트
   for (const t of texts){
@@ -3541,8 +3671,9 @@ void main(){
 let last = performance.now();
 function loop(now){
   // 탭 전환 등으로 dt가 튀는 것 방지 (터널링 예방)
-  const dt = Math.min((now - last) / 1000, 0.05);
+  let dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  if (slowT > 0){ slowT -= dt; dt *= 0.22; } // 사망 직후 슬로모션
   update(dt);
   render();
   FX.frame(dt);
