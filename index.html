@@ -3343,7 +3343,10 @@ void main(){vec3 c=texture2D(uTex,v).rgb*.227;
   c+=(texture2D(uTex,v+uDir*1.385).rgb+texture2D(uTex,v-uDir*1.385).rgb)*.316;
   c+=(texture2D(uTex,v+uDir*3.231).rgb+texture2D(uTex,v-uDir*3.231).rgb)*.070;
   gl_FragColor=vec4(c,1.);}`;
-  const FS_FINAL = 'precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform sampler2D uBloom;uniform sampler2D uBloom2;' +
+  const FS_DOWN = `precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform vec2 uDir;
+void main(){gl_FragColor=vec4((texture2D(uTex,v+uDir*vec2(-1,-1)).rgb+texture2D(uTex,v+uDir*vec2(1,-1)).rgb+
+  texture2D(uTex,v+uDir*vec2(-1,1)).rgb+texture2D(uTex,v+uDir*vec2(1,1)).rgb)*.25,1.);}`;
+  const FS_FINAL = 'precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform sampler2D uB0,uB1,uB2,uB3;uniform vec4 uBW;' +
     'uniform float uBloomK,uCA,uVig,uGrain,uTime,uNeb,uHue;uniform vec2 uCenter;' + DISTORT + `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -3353,7 +3356,7 @@ void main(){
   vec2 sp=distort(toSP(v));vec2 uv=toUV(sp);
   vec2 dir=(sp-uCenter)/uView.y;
   vec3 c;c.r=texture2D(uTex,uv+vec2(dir.x,-dir.y)*uCA).r;c.g=texture2D(uTex,uv).g;c.b=texture2D(uTex,uv-vec2(dir.x,-dir.y)*uCA).b;
-  vec3 b=texture2D(uBloom,uv).rgb*.65+texture2D(uBloom2,uv).rgb*.75;
+  vec3 b=texture2D(uB0,uv).rgb*uBW.x+texture2D(uB1,uv).rgb*uBW.y+texture2D(uB2,uv).rgb*uBW.z+texture2D(uB3,uv).rgb*uBW.w;
   c+=b*uBloomK;
   if(uNeb>0.){
     vec2 np=sp/uView.y*2.2;float t=uTime*.035;
@@ -3365,7 +3368,7 @@ void main(){
     c+=nc*m*uNeb*(1.-smoothstep(.06,.35,lum));}
   float vd=length((v-.5)*vec2(uView.x/uView.y,1.));
   c*=1.-uVig*smoothstep(.38,1.05,vd);
-  c+=(h21(v*uView+fract(uTime)*91.)-.5)*uGrain;
+  float hn=h21(v*uView+fract(uTime)*91.)-.5;c+=hn*uGrain+hn*(1.5/255.); // 그레인 + 디더링(밴딩 방지)
   gl_FragColor=vec4(c,1.);}`;
 
   function prog(fs){
@@ -3379,8 +3382,8 @@ void main(){
     for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i); const nm = a.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   }
-  let P_BRIGHT, P_BLUR, P_FINAL;
-  try { P_BRIGHT = prog(FS_BRIGHT); P_BLUR = prog(FS_BLUR); P_FINAL = prog(FS_FINAL); }
+  let P_BRIGHT, P_BLUR, P_FINAL, P_DOWN;
+  try { P_BRIGHT = prog(FS_BRIGHT); P_BLUR = prog(FS_BLUR); P_FINAL = prog(FS_FINAL); P_DOWN = prog(FS_DOWN); }
   catch(e){ cv.remove(); return api; }
 
   const buf = gl.createBuffer();
@@ -3397,20 +3400,31 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   }
+  // 블룸 버퍼는 가능하면 16비트(half float): 8비트면 희미한 번짐 끝이 계단처럼 잘림
+  const hf = gl.getExtension('OES_texture_half_float');
+  gl.getExtension('OES_texture_half_float_linear'); gl.getExtension('EXT_color_buffer_half_float');
+  let texType = hf ? hf.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
   function target(w, h){
-    const t = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const t = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, texType, null);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (texType !== gl.UNSIGNED_BYTE && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){
+      gl.deleteTexture(t); gl.deleteFramebuffer(f); texType = gl.UNSIGNED_BYTE; return target(w, h); // 미지원 → 8비트
+    }
     return { t, f, w, h };
   }
   const sceneTex = tex();
-  let A = null, B = null, A2 = null, B2 = null; // 블룸: 1/4 해상도 + 1/8 해상도(넓은 번짐)
+  // 블룸 피라미드: 1/4 → 1/8 → 1/16 → 1/32 해상도, 단계마다 좁은 블러 → 넓고 매끄러운 번짐
+  let LV = [], TMP = [];
   function free(r){ if (r){ gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f); } }
   function build(){
-    [A, B, A2, B2].forEach(free);
-    const w = Math.max(2, canvas.width >> 2), h = Math.max(2, canvas.height >> 2);
-    A = target(w, h); B = target(w, h);
-    A2 = target(Math.max(2, w >> 1), Math.max(2, h >> 1)); B2 = target(Math.max(2, w >> 1), Math.max(2, h >> 1));
+    LV.concat(TMP).forEach(free); LV = []; TMP = [];
+    let w = canvas.width >> 2, h = canvas.height >> 2;
+    for (let i = 0; i < 4; i++){
+      w = Math.max(2, w); h = Math.max(2, h);
+      LV.push(target(w, h)); TMP.push(target(w, h));
+      w >>= 1; h >>= 1;
+    }
   }
 
   const shocks = []; // {x,y,r,max,amp,life,dur}
@@ -3489,24 +3503,28 @@ void main(){
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     // 2) 밝은 부분 추출 (왜곡 반영) → 1/4 해상도
-    pass(P_BRIGHT, A); bindTex(0, sceneTex, P_BRIGHT.u.uTex);
-    gl.uniform1f(P_BRIGHT.u.uThr, 0.5 - fever * 0.08); distortUniforms(P_BRIGHT, bhK);
+    pass(P_BRIGHT, LV[0]); bindTex(0, sceneTex, P_BRIGHT.u.uTex);
+    gl.uniform1f(P_BRIGHT.u.uThr, 0.42 - fever * 0.06); distortUniforms(P_BRIGHT, bhK);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // 3) 가우시안 블러 (high: 2회 + 1/8 해상도 넓은 번짐)
-    blur(A, B, 1.0);
-    if (high){
-      blur(A, B, 2.0);
-      pass(P_BLUR, A2); bindTex(0, A.t, P_BLUR.u.uTex); gl.uniform2f(P_BLUR.u.uDir, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      blur(A2, B2, 1.5); blur(A2, B2, 3.0);
+    // 3) 피라미드: 단계마다 축소 + 좁은 가우시안 블러 (mid는 3단계)
+    const nL = high ? 4 : 3;
+    blur(LV[0], TMP[0], 1.0);
+    for (let k = 1; k < nL; k++){
+      pass(P_DOWN, LV[k]); bindTex(0, LV[k - 1].t, P_DOWN.u.uTex);
+      gl.uniform2f(P_DOWN.u.uDir, 0.5 / LV[k - 1].w, 0.5 / LV[k - 1].h);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      blur(LV[k], TMP[k], 1.0);
     }
     // 4) 최종 합성 → 화면
     pass(P_FINAL, null);
-    bindTex(0, sceneTex, P_FINAL.u.uTex); bindTex(1, A.t, P_FINAL.u.uBloom); bindTex(2, (high ? A2 : A).t, P_FINAL.u.uBloom2);
+    bindTex(0, sceneTex, P_FINAL.u.uTex);
+    for (let k = 0; k < 4; k++) bindTex(1 + k, LV[Math.min(k, nL - 1)].t, P_FINAL.u['uB' + k]);
+    gl.uniform4f(P_FINAL.u.uBW, 0.5, 0.45, 0.4, high ? 0.35 : 0);
     distortUniforms(P_FINAL, bhK);
-    gl.uniform1f(P_FINAL.u.uBloomK, high ? bloomK : bloomK * 1.15);
+    gl.uniform1f(P_FINAL.u.uBloomK, bloomK);
     gl.uniform1f(P_FINAL.u.uCA, ca);
     gl.uniform1f(P_FINAL.u.uVig, 0.62);
-    gl.uniform1f(P_FINAL.u.uGrain, high ? 0.035 : 0);
+    gl.uniform1f(P_FINAL.u.uGrain, high ? 0.03 : 0);
     gl.uniform1f(P_FINAL.u.uNeb, high ? 0.42 : 0);
     gl.uniform1f(P_FINAL.u.uHue, clamp(hueShift / 60, 0, 1));
     gl.uniform1f(P_FINAL.u.uTime, performance.now() / 1000);
