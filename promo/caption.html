@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- 릴스 자막 오버레이 (투명 배경 1080x1920 PNG로 캡처)
+     ?k=작은 머리글&t=큰 제목&s=보조 문구&y=세로 위치(0~1) -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Oxanium:wght@500&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;background:transparent;overflow:hidden}
+.cap{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;
+  padding:30px 56px 34px;border-radius:44px;white-space:nowrap;
+  background:radial-gradient(ellipse at center,rgba(5,4,15,.72) 0%,rgba(5,4,15,.5) 60%,rgba(5,4,15,0) 100%)}
+.k{font:700 34px Orbitron;letter-spacing:.32em;padding-left:.32em;color:#7df9ff;
+  text-shadow:0 0 18px rgba(125,249,255,.9)}
+.t{margin-top:10px;font:900 84px Orbitron;letter-spacing:.04em;color:#fff;
+  text-shadow:0 0 26px rgba(125,249,255,.85),0 0 60px rgba(178,107,255,.6)}
+.s{margin-top:14px;font:500 40px Oxanium;letter-spacing:.06em;color:rgba(232,240,255,.92)}
+.k:empty,.t:empty,.s:empty{display:none}
+</style></head><body>
+<div class="cap" id="cap"><div class="k" id="k"></div><div class="t" id="t"></div><div class="s" id="s"></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+for (const id of ['k', 't', 's']) document.getElementById(id).textContent = q.get(id) || '';
+const cap = document.getElementById('cap');
+cap.style.top = (parseFloat(q.get('y') || '0.78') * 1920) + 'px';
+// 너무 길면 제목 글자 크기를 줄여 화면 폭(여백 포함 960px)에 맞춤
+document.fonts.ready.then(() => {
+  const t = document.getElementById('t');
+  let fs = 84;
+  while (cap.offsetWidth > 1000 && fs > 40){ fs -= 4; t.style.fontSize = fs + 'px'; }
+  document.title = 'ready';
+});
+</script></body></html>
