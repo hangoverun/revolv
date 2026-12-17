@@ -1596,14 +1596,14 @@ function glowSprite(rgb){
 function drawParticles(){
   ctx.globalCompositeOperation = 'lighter';
   for (const p of particles){
-    const a = clamp(p.life / p.max, 0, 1);
+    const a = clamp(p.life / p.max, 0, 1) * (p.dim || 1);
     if (p.k === 'streak'){
       const sp = Math.hypot(p.vx, p.vy), len = clamp(sp * 0.06, 3, 46) * (0.4 + a * 0.6);
       if (sp < 1) continue;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - p.vx / sp * len, p.y - p.vy / sp * len);
-      ctx.strokeStyle = 'rgba(' + p.color + ',' + (a * 0.75).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(' + p.color + ',' + a.toFixed(3) + ')';
       ctx.lineWidth = p.size * 0.7; ctx.lineCap = 'round';
       ctx.stroke();
     } else if (p.k === 'shard'){
@@ -1615,7 +1615,7 @@ function drawParticles(){
       ctx.restore();
     } else {
       const s = p.size * 2.4;
-      ctx.globalAlpha = a * 0.7;
+      ctx.globalAlpha = a;
       ctx.drawImage(glowSprite(p.color), p.x - s, p.y - s, s * 2, s * 2);
       ctx.globalAlpha = 1;
     }
@@ -2675,7 +2675,7 @@ function emitSkinFx(dt){
            vx: Math.cos(a) * v + Math.cos(back + Math.PI / 2) * side,
            vy: Math.sin(a) * v + Math.sin(back + Math.PI / 2) * side,
            life, max: life, size: rand(f.size[0], f.size[1]), color: col, g: f.g || 0,
-           k: Math.random() < (f.streak || 0) ? 'streak' : 'dot' });
+           k: Math.random() < (f.streak || 0) ? 'streak' : 'dot', dim: 0.6 }); // 오브 꼬리 파티클은 은은하게
   }
 }
 
@@ -2799,10 +2799,10 @@ function render(){
       if (t.life <= 0 || Math.hypot(t.x - t0.x, t.y - t0.y) > 40) continue; // 순간이동(궤도 전환 등) 구간은 잇지 않음
       const k = i / trail.length;
       ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t.x, t.y);
-      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.24 * k * k).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(' + trailRgb + ',' + (0.22 * k * k).toFixed(3) + ')';
       ctx.lineWidth = P.r * 1.7 * k;
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 * k * k * k).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.14 * k * k * k).toFixed(3) + ')';
       ctx.lineWidth = P.r * 0.55 * k;
       ctx.stroke();
     }
@@ -3281,21 +3281,21 @@ function drawPlayer(x, y){
   ctx.quadraticCurveTo(1, 6, -P.r * 0.7, 0);
   ctx.quadraticCurveTo(1, -6, P.r + 8, 0);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(' + sk.rgb + ',.35)';
+  ctx.fillStyle = 'rgba(' + sk.rgb + ',.26)';
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 9;
   ctx.fill();
   ctx.restore();
   // 본체: 입체감 있는 라디얼 그라디언트 오브
   const g = ctx.createRadialGradient(-P.r * 0.3, -P.r * 0.3, 1, 0, 0, P.r);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, sk.hi);
+  g.addColorStop(0, '#eef6ff');
+  g.addColorStop(0.35, sk.hi);
   g.addColorStop(1, sk.lo);
   ctx.beginPath();
   ctx.arc(0, 0, P.r, 0, TAU);
   ctx.fillStyle = g;
   ctx.shadowColor = glow;
-  ctx.shadowBlur = 22;
+  ctx.shadowBlur = 12;
   ctx.fill();
   ctx.shadowBlur = 0;
   // 미니 새틀라이트 3개 — 게임의 궤도 콘셉트를 캐릭터에 반영
@@ -3312,7 +3312,7 @@ function drawPlayer(x, y){
   // 상단 하이라이트
   ctx.beginPath();
   ctx.arc(-P.r * 0.25, -P.r * 0.25, P.r * 0.3, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.fillStyle = 'rgba(255,255,255,.6)';
   ctx.fill();
   ctx.restore();
 }
@@ -3488,7 +3488,6 @@ void main(){
   vec3 c;c.r=texture2D(uTex,uv+vec2(dir.x,-dir.y)*uCA).r;c.g=texture2D(uTex,uv).g;c.b=texture2D(uTex,uv-vec2(dir.x,-dir.y)*uCA).b;
   vec3 b=texture2D(uB0,uv).rgb*uBW.x+texture2D(uB1,uv).rgb*uBW.y+texture2D(uB2,uv).rgb*uBW.z+texture2D(uB3,uv).rgb*uBW.w;
   c+=b*uBloomK;
-  c=c/(1.+max(c-.72,0.)*1.1);
   if(uNeb>0.){
     vec2 np=sp/uView.y*2.2;float t=uTime*.035;
     float n=fbm(np+vec2(t,-t*.6)+fbm(np*.7-vec2(t*.5,t))*1.6);
@@ -3626,7 +3625,7 @@ void main(){
     const bhK = clamp((1 - S.orbitK) / (1 - BH_SHRINK), 0, 1);
     const fever = S.feverT > 0 ? 1 : 0;
     const comboK = clamp(((S.combo || 1) - 1) / 12, 0, 1);
-    const bloomK = 0.55 + comboK * 0.2 + fever * 0.25 + bhK * 0.12;
+    const bloomK = 0.85 + comboK * 0.35 + fever * 0.45 + bhK * 0.2;
     const ca = (0.0005 + fever * 0.0005 + bhK * 0.0012 + flashA * 0.008) * (REDUCED ? 0.4 : 1);
 
     // 1) 2D 장면 업로드
@@ -3635,7 +3634,7 @@ void main(){
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     // 2) 밝은 부분 추출 (왜곡 반영) → 1/4 해상도
     pass(P_BRIGHT, LV[0]); bindTex(0, sceneTex, P_BRIGHT.u.uTex);
-    gl.uniform1f(P_BRIGHT.u.uThr, 0.52 - fever * 0.04); distortUniforms(P_BRIGHT, bhK);
+    gl.uniform1f(P_BRIGHT.u.uThr, 0.42 - fever * 0.06); distortUniforms(P_BRIGHT, bhK);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // 3) 피라미드: 단계마다 축소 + 좁은 가우시안 블러 (mid는 3단계)
     const nL = high ? 4 : 3;
@@ -3650,7 +3649,7 @@ void main(){
     pass(P_FINAL, null);
     bindTex(0, sceneTex, P_FINAL.u.uTex);
     for (let k = 0; k < 4; k++) bindTex(1 + k, LV[Math.min(k, nL - 1)].t, P_FINAL.u['uB' + k]);
-    gl.uniform4f(P_FINAL.u.uBW, 0.45, 0.38, 0.3, high ? 0.24 : 0);
+    gl.uniform4f(P_FINAL.u.uBW, 0.5, 0.45, 0.4, high ? 0.35 : 0);
     distortUniforms(P_FINAL, bhK);
     gl.uniform1f(P_FINAL.u.uBloomK, bloomK);
     gl.uniform1f(P_FINAL.u.uCA, ca);
