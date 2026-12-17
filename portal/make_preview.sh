@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # CrazyGames 프리뷰 영상 조립 (T-49): 정적 커버 오프닝 + 게임플레이 클립 4개, 0.3초 크로스페이드, 무음 H.264
+# T-57: 최고 품질 화면의 필름 그레인이 압축을 방해 → 약한 노이즈 제거(hqdn3d) + crf 23 (38MB → 약 4MB)
 # 사용법: make_preview.sh <커버 png> <record_preview.js 출력 폴더> <출력 mp4> <가로> <세로>
 set -euo pipefail
 COVER=$1; DIR=$2; OUT=$3; W=$4; H=$5
@@ -17,7 +18,7 @@ for line in "${CLIPS[@]}"; do
   inputs+=(-ss "$start" -t "$dur" -i "$path")
 done
 
-norm="scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,fps=${FPS},format=yuv420p,setsar=1,settb=AVTB"
+norm="hqdn3d=2:2:6:6,scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,fps=${FPS},format=yuv420p,setsar=1,settb=AVTB"
 filter="[0:v]${norm}[v0];"
 for i in $(seq 1 ${#CLIPS[@]}); do filter+="[${i}:v]${norm},setpts=PTS-STARTPTS[v${i}];"; done
 
@@ -33,5 +34,5 @@ done
 filter=${filter%;}
 
 ffmpeg -y -loglevel error "${inputs[@]}" -filter_complex "$filter" -map "[$prev]" -an \
-  -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart "$OUT"
+  -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart "$OUT"
 echo "OK $OUT (${acc}s)"

@@ -24,21 +24,21 @@ still(){ # 이름 길이 위자막 아래자막 어둡게(0~1)
 
 # 게임 클립 구간: 잘라내기 → 1.5배 확대 → 자막
 clip(){ # 이름
-  local name=$1 start dur
-  read -r start dur < <(python3 -c "
+  local name=$1 path start dur
+  read -r path start dur < <(python3 -c "
 import json,sys
-c=[x for x in json.load(open(sys.argv[1])) if x['name']==sys.argv[2]][0]; print(c['start'], c['dur'])
+c=[x for x in json.load(open(sys.argv[1])) if x['name']==sys.argv[2]][0]; print(c['path'], c['start'], c['dur'])
 " "$CLIPDIR/clips.json" "$name")
-  ffmpeg -y -loglevel error -ss "$start" -t "$dur" -i "$CLIPDIR/clip-$name.webm" -loop 1 -t "$dur" -i "$CAPDIR/cap-$name.png" \
-    -filter_complex "[0:v]scale=${W}:${H}:flags=lanczos,fps=$FPS,setpts=PTS-STARTPTS[v];[1:v]$capfade[c];[v][c]overlay,format=yuv420p" \
+  ffmpeg -y -loglevel error -ss "$start" -t "$dur" -i "$path" -loop 1 -t "$dur" -i "$CAPDIR/cap-$name.png" \
+    -filter_complex "[0:v]hqdn3d=2:2:6:6,scale=${W}:${H}:flags=lanczos,fps=$FPS,setpts=PTS-STARTPTS[v];[1:v]$capfade[c];[v][c]overlay,format=yuv420p" \
     -t "$dur" "${enc[@]}" "$TMP/$name.mp4"
 }
 
 still intro 2.0 intro-top intro-bot 0
-for n in look rush bh fever dual skins missions; do clip "$n"; done
+for n in look rush bh fever dual skins record; do clip "$n"; done
 still outro 2.6 outro-top outro-bot 0.12
 
-ORDER=(intro look rush bh fever dual skins missions outro)
+ORDER=(intro look rush bh fever dual skins record outro)
 inputs=(); filter=""; acc=0; prev=""
 for i in "${!ORDER[@]}"; do
   f="$TMP/${ORDER[$i]}.mp4"; inputs+=(-i "$f")
@@ -50,5 +50,5 @@ for i in "${!ORDER[@]}"; do
   prev="x$i"; acc=$(python3 -c "print(round($acc-$FADE+$d,3))")
 done
 ffmpeg -y -loglevel error "${inputs[@]}" -filter_complex "${filter%;}" -map "[$prev]" \
-  -an -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -movflags +faststart "$OUT"
+  -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart "$OUT"
 echo "OK $OUT (${acc}s)"

@@ -81,15 +81,43 @@ function draw(){
   spark(-2.55, 26); spark(-1.95, 26); spark(2.75, 26);
   spike(-0.95, 34); spike(1.85, 30);
 
-  // 오브 + 궤도를 따라 남는 혜성 꼬리 (초점)
+  // 오브 + 궤도를 따라 남는 리본 꼬리 (초점) — T-57: 게임 내 리본 트레일·꼬리 파티클과 같은 표현
   const oa = 0.62, [ox, oy] = at(oa);
-  for (let i = 0; i < 60; i++){
-    const t = i / 60, a = oa - (1 - t) * 1.25;
-    const [x, y] = at(a);
-    c.globalCompositeOperation = 'lighter';
-    c.beginPath(); c.arc(x, y, (6 + 32 * t) * k, 0, TAU);
-    c.fillStyle = `rgba(125,249,255,${0.05 + 0.14 * t})`; c.fill();
+  c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const SEG = 90, SPAN = 1.35;
+  for (let i = 1; i <= SEG; i++){
+    const t = i / SEG, a0 = oa - (1 - (i - 1) / SEG) * SPAN, a1 = oa - (1 - t) * SPAN;
+    const [x0, y0] = at(a0), [x1, y1] = at(a1);
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1);
+    c.strokeStyle = `rgba(125,249,255,${(0.2 * t * t).toFixed(3)})`; c.lineWidth = 52 * k * t; c.stroke();
+    c.strokeStyle = `rgba(220,255,255,${(0.16 * t * t * t).toFixed(3)})`; c.lineWidth = 12 * k * t; c.stroke();
   }
+  // 꼬리 파티클: 진행 반대 방향으로 흩어지는 빛 알갱이와 빛줄기
+  for (let i = 0; i < 150; i++){
+    const t = Math.pow(rnd(), 0.7), a = oa - (1 - t) * SPAN * 1.1 - 0.04;
+    const off = (rnd() * 1.1 - 0.25) * (30 + 110 * (1 - t)) * k, [bx, by] = at(a);
+    const nx = Math.cos(a), ny = Math.sin(a), x = bx + nx * off, y = by + ny * off;
+    const col = rnd() < 0.3 ? '255,255,255' : (rnd() < 0.5 ? '200,255,255' : '125,249,255');
+    if (rnd() < 0.28){
+      const tx = -Math.sin(a), ty = Math.cos(a), len = (14 + 40 * t) * k;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - tx * len, y - ty * len);
+      c.strokeStyle = `rgba(${col},${(0.25 + 0.5 * t).toFixed(3)})`; c.lineWidth = (1.5 + 2 * t) * k; c.stroke();
+    } else {
+      glow(x, y, (4 + 8 * t * rnd()) * k, col, 0.25 + 0.4 * t);
+    }
+  }
+  // 방금 먹은 스파크: 꼬리 위에서 터지는 금빛 빛살
+  { const [sx, sy] = at(oa - 1.08);
+    glow(sx, sy, 90 * k, '255,209,102', 0.35);
+    for (let i = 0; i < 18; i++){
+      const a = i / 18 * TAU + rnd() * 0.2, l = (26 + rnd() * 50) * k, r0 = 14 * k;
+      c.beginPath(); c.moveTo(sx + Math.cos(a) * r0, sy + Math.sin(a) * r0); c.lineTo(sx + Math.cos(a) * (r0 + l), sy + Math.sin(a) * (r0 + l));
+      c.strokeStyle = `rgba(255,${200 + (rnd() * 50 | 0)},120,${(0.35 + rnd() * 0.4).toFixed(3)})`; c.lineWidth = (2 + rnd() * 2.5) * k; c.stroke();
+    }
+    for (let i = 0; i < 18; i++){ const a = rnd() * TAU, d = (16 + rnd() * 70) * k; glow(sx + Math.cos(a) * d, sy + Math.sin(a) * d, (3 + rnd() * 6) * k, '255,220,140', 0.6); }
+    glow(sx, sy, 18 * k, '255,255,255', 0.7);
+  }
+  c.globalCompositeOperation = 'source-over';
   c.globalCompositeOperation = 'lighter';
   glow(ox, oy, 240 * k, '125,249,255', 0.6);
   c.globalCompositeOperation = 'source-over';
@@ -103,6 +131,13 @@ function draw(){
     c.beginPath(); c.arc(ox + Math.cos(a) * pr * 1.5, oy + Math.sin(a) * pr * 1.5, 7 * k, 0, TAU);
     c.fillStyle = '#e8f6ff'; c.fill();
   }
+
+  // 블룸: 밝은 부분만 남기도록 어둡게 깎은 사본을 흐려서 더함
+  { const snap = document.createElement('canvas'); snap.width = W; snap.height = H;
+    const sc = snap.getContext('2d'); sc.filter = 'brightness(0.75) contrast(3)'; sc.drawImage(cv, 0, 0);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [r, a] of [[10, 0.22], [34, 0.18], [90, 0.14]]){ c.filter = `blur(${r * k}px)`; c.globalAlpha = a; c.drawImage(snap, 0, 0); }
+    c.restore(); c.filter = 'none'; c.globalAlpha = 1; }
 
   // 타이틀: 굵고 크게 (작은 썸네일에서도 읽히도록)
   // 링 안쪽 폭의 78%에 맞춰 글자 크기 결정

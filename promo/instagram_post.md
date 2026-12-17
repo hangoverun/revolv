@@ -1,4 +1,68 @@
-# 인스타그램 릴스 — REVOLV 빅 업데이트 (2026-12)
+# 인스타그램 릴스 — REVOLV 그래픽 업데이트 (2026-12-17)
+
+- 영상: `revolv-reel-graphics.mp4` (1080x1920, 약 24초, 무음)
+- 커버(썸네일): 영상 첫 프레임(0초) 선택 또는 `revolv-reel-graphics-cover.png` 업로드
+- 음악: 영상은 무음 → 인스타그램 앱 음원 라이브러리에서 신스웨이브·일렉트로닉 곡 추가 권장 (게임 BGM과 같은 분위기)
+- 재생성: `node record_reel.js ../index.html <폴더>` → `node render_captions.js caption.html ../portal/cover.html <폴더>` → `./make_reel.sh <클립폴더> <자막폴더> <출력.mp4>`
+  - 녹화는 `portal/framecap.js`가 게임 시간을 한 프레임씩 진행하며 캡처 (느린 기기에서도 매끄럽고 WebGL 효과까지 담김)
+
+---
+
+## 홍보글 (한국어)
+
+```
+REVOLV 그래픽·사운드가 완전히 새로워졌어요 ✨
+
+탭 한 번으로 궤도를 뒤집는 원 탭 우주 아케이드.
+이번엔 보는 맛과 듣는 맛을 끌어올렸어요.
+
+💡 진짜 빛처럼 번지는 네온 글로우와 파티클
+☄️ 오브 스킨마다 다른 꼬리 — 불씨, 오로라 물결, 태양 빛줄기, 무지개 분광
+🕳️ 공간을 휘게 하는 블랙홀 중력 렌즈
+🎵 플레이에 따라 악기가 쌓이는 음악, 스파크를 먹으면 멜로디가 되는 효과음
+🎆 신기록을 깨면 불꽃놀이
+
+설치·가입 없이 브라우저에서 바로 플레이.
+이어폰 끼고 해 보세요 🎧
+
+👉 프로필 링크에서 무료 플레이
+
+#REVOLV #인디게임 #웹게임 #하이퍼캐주얼 #원탭게임 #아케이드게임 #모바일게임 #무료게임 #게임개발 #인디개발자 #indiegame #indiedev #webgame #hypercasual #synthwave
+```
+
+## 홍보글 (English)
+
+```
+REVOLV got a full graphics & sound upgrade ✨
+
+Still one tap to reverse your orbit.
+Now it looks and sounds the way it feels.
+
+💡 Real neon bloom and particles
+☄️ Every orb skin leaves its own trail — embers, aurora waves, solar rays, prism light
+🕳️ Black holes that bend space
+🎵 Music that builds as you play, and sparks that turn your run into a melody
+🎆 Fireworks when you beat your best
+
+No install, no sign-up. Plays right in your browser.
+Headphones recommended 🎧
+
+👉 Play free — link in bio
+
+#REVOLV #indiegame #indiedev #webgame #browsergame #hypercasual #onetap #arcadegame #mobilegame #freegame #gamedev #spacegame #synthwave #neon
+```
+
+## 짧은 버전 (스토리·댓글 고정용)
+
+```
+REVOLV 그래픽·사운드 업데이트 ✨ 네온 글로우 · 스킨별 꼬리 · 블랙홀 렌즈 · 반응형 음악
+설치 없이 바로 플레이 👉 프로필 링크
+```
+
+---
+---
+
+# (이전) 인스타그램 릴스 — REVOLV 빅 업데이트 (2026-12)
 
 - 영상: `revolv-reel-2026-12.mp4` (1080x1920, 24초, 무음)
 - 커버(썸네일): 영상 첫 프레임(0초) 선택 또는 `revolv-reel-cover.png` 업로드
