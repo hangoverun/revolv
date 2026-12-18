@@ -4,7 +4,7 @@
 # 사용법: make_preview.sh <커버 png> <record_preview.js 출력 폴더> <출력 mp4> <가로> <세로>
 set -euo pipefail
 COVER=$1; DIR=$2; OUT=$3; W=$4; H=$5
-FADE=0.3; COVER_DUR=2.2; FPS=25
+FADE=0.3; COVER_DUR=${COVER_DUR:-2.2}; FPS=25  # T-61: COVER_DUR 환경변수로 커버 노출 시간 조정
 
 # clips.json → "경로 시작 길이" 줄
 mapfile -t CLIPS < <(python3 -c "

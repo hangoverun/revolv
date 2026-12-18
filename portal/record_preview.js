@@ -5,19 +5,32 @@
 const record = require('./framecap');
 const [FILE, OUT, MODE] = process.argv.slice(2);
 const SIZE = MODE === 'portrait' ? { width: 1080, height: 1620 } : { width: 1920, height: 1080 };
-// 뷰포트는 최종 크기의 1/1.5, 캡처 배율 1.5 → 게임 요소·글자가 1.5배 크게, 해상도는 그대로 선명
-const VIEW = { width: Math.round(SIZE.width / 1.5), height: Math.round(SIZE.height / 1.5) };
+// 뷰포트는 최종 크기의 1/2.4, 캡처 배율 2.4 → 오브·스파이크가 궤도에 비해 크게 보여 회피가 잘 드러남(T-61, 기존 1/1.5)
+const DSF = 2.4;
+const VIEW = { width: Math.round(SIZE.width / DSF), height: Math.round(SIZE.height / DSF) };
 
+// T-61 (12/18): 더 생동감 있게 — 이벤트가 클립 시작과 동시에 터지고, 스파이크를 충돌 직전에 피하는 '간발의 회피'를
+// 연출용 스파이크(spikeAt)로 확실히 만들어 슬로모션(slowmo 횟수)으로 강조. 듀얼 오빗에서는 궤도 전환으로 회피.
 const CLIPS = [
-  // 이름, 스킨, 길이(초), 시작 세팅, 연출 타이밍(초)에 실행할 코드
-  { name: 'rush', skin: 'nova', dur: 4, setup: () => { S.score = 640; S.combo = 3; S.comboTimer = 4; },
-    at: [[1.2, () => { S.score = 1000; }]] },
-  { name: 'bh', skin: 'violet', dur: 4, setup: () => { S.rushDone = true; S.score = 2700; S.combo = 5; S.comboTimer = 4; },
-    at: [[0.8, () => { S.score = 3000; }]] },
-  { name: 'fever', skin: 'aurora', dur: 4, setup: () => { S.rushDone = true; S.eventIdx = 1; S.nextEvent = 8000; S.score = 7600; S.combo = 6; S.comboTimer = 4; },
-    at: [[0.6, () => { S.score = 8000; }]] },
-  { name: 'dual', skin: 'prism', dur: 5.5, setup: () => { S.rushDone = true; S.eventIdx = 3; S.nextEvent = 23000; S.score = 19200; S.combo = 8; S.comboTimer = 4; },
-    at: [[0.4, () => { cometT = 0.3; }], [2.2, () => { switchOrbit(); }], [3.4, () => { cometT = 0.1; }]] },
+  // 이름, 스킨, 길이(초), 슬로모션 횟수, 시작 세팅, 연출 타이밍(초)에 실행할 코드
+  { name: 'rush', skin: 'nova', dur: 4.4, slowmo: 2,
+    setup: () => { S.collected = 16; S.score = 960; S.combo = 4; S.comboTimer = 4; adaptT = 0; P.speed = targetSpeed(); },
+    at: [[0.12, () => { S.score = 1000; }],
+         [1.2, () => { spikeAt(1.25); spikeAt(-1.05, undefined, 0.7); }]] },
+  { name: 'bh', skin: 'violet', dur: 4.0, slowmo: 1,
+    setup: () => { S.collected = 36; S.rushDone = true; S.score = 2950; S.combo = 5; S.comboTimer = 4; adaptT = 0; P.speed = targetSpeed(); },
+    at: [[0.12, () => { S.score = 3000; }],
+         [1.5, () => { adaptT = 0; spikeAt(1.3); }]] },
+  { name: 'fever', skin: 'aurora', dur: 3.2, slowmo: 0,
+    setup: () => { S.collected = 58; S.rushDone = true; S.eventIdx = 1; S.nextEvent = 8000; S.score = 7950; S.combo = 6; S.comboTimer = 4; adaptT = 0; P.speed = targetSpeed(); },
+    at: [[0.12, () => { S.score = 8000; }]] },
+  { name: 'dual', skin: 'prism', dur: 5.0, slowmo: 2,
+    setup: () => { S.collected = 72; S.rushDone = true; S.eventIdx = 2; S.nextEvent = 13000; S.score = 11950; S.combo = 8; S.comboTimer = 4; adaptT = 0; P.speed = targetSpeed(); },
+    at: [[0.1, () => { S.score = 12000; }],
+         [1.0, () => { spikeGrace = 0; adaptT = 0; spikeAt(1.3, P.ring || 0); }],
+         [2.9, () => { spikeAt(1.25, P.ring || 0); spikeAt(1.0, P.ring ? 0 : 1, 0.7); }]] },
 ];
 
-record({ file: FILE, out: OUT, view: VIEW, clips: CLIPS });
+// ONLY=rush,dual 처럼 일부 클립만 다시 녹화 가능 (기존 clips.json은 덮어씀)
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+record({ file: FILE, out: OUT, view: VIEW, dsf: DSF, clips: only ? CLIPS.filter(c => only.includes(c.name)) : CLIPS });
