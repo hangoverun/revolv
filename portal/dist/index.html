@@ -370,9 +370,33 @@ body{
 .share-btn.btn-upg.can .badge{display:inline-block}
 .share-btn.btn-upg.can{animation:upgPulse 1.6s ease-in-out infinite}
 @keyframes upgPulse{0%,100%{box-shadow:0 0 0 rgba(178,107,255,0)}50%{box-shadow:0 0 18px rgba(178,107,255,.55)}}
-#menu .btn-upg{margin:14px auto 0}
-.mini-row{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.mini-row .share-btn{margin:0;padding:8px 14px;font-size:11px}
+/* T-59 홈·결과 화면 하단 아이콘 독: 흩어진 알약 버튼들을 같은 모양의 아이콘 버튼 한 줄로 정리 */
+.dock{margin-top:22px;display:flex;gap:8px;justify-content:center;width:min(92vw,400px)}
+#menu .dock{width:min(86vw,312px)}
+.dock-btn{position:relative;flex:1 1 0;min-width:0;max-width:74px;min-height:58px;padding:9px 3px 8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border-radius:16px;border:1px solid rgba(125,249,255,.18);background:rgba(18,16,46,.55);
+  color:rgba(232,230,255,.86);font-family:var(--font-d);font-weight:500;font-size:clamp(10px,2.9vw,12px);letter-spacing:.04em;
+  cursor:pointer;transition:transform .12s,border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.dock-btn:active{transform:scale(.92);border-color:rgba(125,249,255,.6)}
+.dock-btn .di{height:21px;display:grid;place-items:center;color:var(--cyan)}
+.dock-btn .di svg{width:21px;height:21px}
+.dock-btn.up .di{color:#d6b4ff;filter:drop-shadow(0 0 6px rgba(178,107,255,.8))}
+.dock-btn.rk .di{color:var(--amber)}
+.dock-btn .skin-dot{width:17px;height:17px}
+.dock-btn .dl{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#over .dock{gap:6px}
+#over .dock-btn{font-size:clamp(9.5px,2.6vw,11px);letter-spacing:.01em;padding-left:2px;padding-right:2px}
+.dock-btn.done .dl{font-size:9px;letter-spacing:0}
+.dock-btn .dot{position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:#b26bff;box-shadow:0 0 8px #b26bff;display:none}
+.dock-btn.can{border-color:rgba(178,107,255,.65);animation:upgPulse 1.6s ease-in-out infinite}
+.dock-btn.can .dot{display:block}
+.dock-btn .cnt{position:absolute;top:-7px;right:-4px;padding:2px 6px;border-radius:999px;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.02em;
+  background:#1d1a44;border:1px solid rgba(125,249,255,.45);color:var(--cyan)}
+.dock-btn.all .cnt{background:var(--cyan);color:var(--ink)}
+.dock-btn.done{border-color:var(--amber);color:var(--amber)}
+.over-dust{margin-left:14px;letter-spacing:.08em;color:#e3cbff;text-shadow:0 0 10px rgba(178,107,255,.7)}
+.over-dust:empty{display:none}
 .skin-cell.buy .sub{color:#d6b4ff}
 .skin-cell.confirm{border-color:#b26bff;box-shadow:0 0 14px rgba(178,107,255,.45)}
 .skin-cell.confirm .sub{color:#fff}
@@ -596,7 +620,7 @@ body{
 /* 모션 최소화 설정 존중 */
 @media (prefers-reduced-motion:reduce){
   #menu.show .panel>*,#over.show .panel>*,#menu.show .logo,.over-score.land,#over.show #new-record.show{animation:none!important}
-  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show,.share-btn.btn-upg.can,.upg-row.flash,.upg-row.nofund,.skin-cell.nofund{animation:none}
+  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show,.dock-btn.can,.upg-row.flash,.upg-row.nofund,.skin-cell.nofund{animation:none}
 }
 /* ---------- 디자인 평가 반영 (가독성 · 터치 영역 · 홈 정리 · 큰 화면 배율) ---------- */
 /* 가독성·터치 영역: 작은 글씨 12px 이상, 대비 4.5:1 이상, 버튼 높이 44px 이상 */
@@ -636,18 +660,11 @@ body{
   #over #new-record{margin-top:6px}
   #over .over-save,#over .skin-unlock{margin-top:10px}
   #over .next-goal{margin-top:10px}
-  #over .mini-row{margin-top:10px}
+  #over .dock{margin-top:16px}
   #over .btn.restart{margin-top:18px}
-  #over .share-row{margin-top:12px}
-  #over .hint,#over .over-contact{display:none}
 }
 @media (max-height:640px){ #over .next-goal .lbl{display:none} }
-/* 좁은 화면: 결과 화면의 '구매 가능' 배지를 점으로 줄여 업그레이드·미션 버튼이 한 줄에 들어가게 */
-@media (max-width:420px){
-  .mini-row .btn-upg.can .badge{font-size:0;width:8px;height:8px;padding:0;border-radius:50%;box-shadow:0 0 8px #b26bff}
-  .mini-row{gap:6px}
-  .mini-row .share-btn{padding:8px 12px;letter-spacing:.08em}
-}
+
 @media (max-height:600px) and (max-width:360px){ #over .panel{zoom:.9} }
 @media (max-height:500px){ #over .panel{zoom:.75} }
 </style>
@@ -697,7 +714,12 @@ body{
     <div class="tagline">One Tap · Reverse Orbit</div>
     <div class="next-goal" id="menu-goal"></div>
     <button class="btn" id="btn-start">START</button>
-    <button class="share-btn btn-upg" id="btn-upg-open"><span class="dust-ic">✦</span><span id="lbl-upg"></span><span class="badge" id="upg-badge"></span></button>
+    <div class="dock">
+      <button class="dock-btn up" id="btn-upg-open"><span class="di"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1-2.1 7.4-2.1-7.4L2.5 12l7.4-2.1z"/></svg></span><span class="dl" id="lbl-upg"></span><i class="dot"></i></button>
+      <button class="dock-btn" id="btn-skins-open"><span class="di"><span class="skin-dot" id="skin-dot"></span></span><span class="dl" id="lbl-skins"></span><i class="dot"></i></button>
+      <button class="dock-btn" id="btn-daily-open"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/><path d="M9 14.5l2 2 4-4"/></svg></span><span class="dl" id="lbl-daily"></span><b class="cnt" id="daily-cnt"></b></button>
+      <button class="dock-btn rk" id="btn-rank-open"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.5H5.5a2.8 2.8 0 0 0 2.8 3.4M16 6.5h2.5a2.8 2.8 0 0 1-2.8 3.4"/><path d="M12 13.5v3.5M8.5 20h7"/></svg></span><span class="dl" id="lbl-rank"></span></button>
+    </div>
     <div class="hint" id="menu-hint"></div>
     <div class="rules">
       <span><span class="mini-ic" style="filter:drop-shadow(0 0 6px rgba(255,209,102,.8))"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><defs><linearGradient id="rvSparkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.5" stop-color="#ffd166"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs><path d="M12 1.8L18.2 12L12 22.2L5.8 12Z" transform="rotate(28 12 12)" stroke="rgba(255,209,102,.5)" stroke-width="1"/><path d="M12 3.8L16.9 12L12 20.2L7.1 12Z" fill="url(#rvSparkG)"/><path d="M12 3.8V20.2M7.1 12H16.9" stroke="rgba(255,255,255,.55)" stroke-width="1"/></svg></span><span id="lg-spark"></span></span>
@@ -706,11 +728,6 @@ body{
     <div class="lang-row">
       <button class="lang-btn" id="lang-en">English</button>
       <button class="lang-btn" id="lang-ko">한국어</button>
-    </div>
-    <div class="share-row" style="margin-top:16px">
-      <button class="share-btn" id="btn-daily-open"><span class="share-ic">📅</span><span id="lbl-daily"></span></button>
-      <button class="share-btn" id="btn-rank-open"><span class="share-ic">🏆</span><span id="lbl-rank"></span></button>
-      <button class="share-btn" id="btn-skins-open"><span class="skin-dot" id="skin-dot"></span><span id="lbl-skins"></span></button>
     </div>
     <div class="privacy-note" id="privacy-note"></div>
   </div>
@@ -722,21 +739,19 @@ body{
     <div class="over-label">GAME OVER</div>
     <div class="over-score" id="final-score">0</div>
     <div id="new-record">★ NEW RECORD ★</div>
-    <div class="over-best" id="final-best">BEST 0</div>
+    <div class="over-best"><span id="final-best">BEST 0</span><span class="over-dust" id="over-dust"></span></div>
     <button class="share-btn over-save" id="btn-save-rank"><span class="share-ic">🏆</span><span id="lbl-save-rank"></span></button>
     <button class="share-btn skin-unlock" id="over-unlock"><span class="skin-dot" id="unlock-dot"></span><span id="over-unlock-lbl"></span></button>
     <div class="next-goal" id="over-goal"></div>
-    <div class="mini-row">
-      <button class="share-btn btn-upg" id="btn-upg-over"><span class="dust-ic">✦</span><span id="lbl-upg-over"></span><span class="badge" id="upg-badge2"></span></button>
-      <button class="share-btn daily-mini" id="btn-daily-over"><span class="share-ic">📅</span><span id="lbl-daily-over"></span></button>
-    </div>
     <button class="btn restart" id="btn-restart">RETRY</button>
-    <div class="share-row">
-      <button class="share-btn" id="btn-share"><span class="share-ic">↗</span><span id="lbl-share"></span></button>
-      <button class="share-btn" id="btn-rank-open2"><span class="share-ic">🏆</span><span id="lbl-rank2"></span></button>
+    <div class="dock">
+      <button class="dock-btn" id="btn-home"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2L12 4l8 7.2"/><path d="M6.2 9.6V20h11.6V9.6"/><path d="M10 20v-5.2h4V20"/></svg></span><span class="dl" id="lbl-home"></span></button>
+      <button class="dock-btn up" id="btn-upg-over"><span class="di"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1-2.1 7.4-2.1-7.4L2.5 12l7.4-2.1z"/></svg></span><span class="dl" id="lbl-upg2"></span><i class="dot"></i></button>
+      <button class="dock-btn" id="btn-skins-over"><span class="di"><span class="skin-dot" id="skin-dot2"></span></span><span class="dl" id="lbl-skins2"></span><i class="dot"></i></button>
+      <button class="dock-btn" id="btn-daily-over"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/><path d="M9 14.5l2 2 4-4"/></svg></span><span class="dl" id="lbl-daily2"></span><b class="cnt" id="daily-cnt2"></b></button>
+      <button class="dock-btn rk" id="btn-rank-open2"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.5H5.5a2.8 2.8 0 0 0 2.8 3.4M16 6.5h2.5a2.8 2.8 0 0 1-2.8 3.4"/><path d="M12 13.5v3.5M8.5 20h7"/></svg></span><span class="dl" id="lbl-rank2"></span></button>
+      <button class="dock-btn" id="btn-share"><span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4.5M8 8.2l4-3.9 4 3.9"/><path d="M5 13v6.5h14V13"/></svg></span><span class="dl" id="lbl-share"></span></button>
     </div>
-    <div class="hint" id="over-hint"></div>
-    <div class="over-contact">Feedback · Instagram @playrevolv</div>
   </div>
 </div>
 
@@ -978,7 +993,8 @@ const L = {
     nextEventLbl: '다음 이벤트',
     goalTo: (pts, name) => name + '까지 ' + pts.toLocaleString() + '점',
     allCleared: '모든 이벤트 해금 완료!',
-    share: '점수 공유', challenge: '친구에게 도전', copyLink: '링크 복사',
+    share: '공유', challenge: '친구에게 도전', copyLink: '링크 복사',
+    home: '홈', upgShort: '강화', dockDaily: '미션',
     copied: '복사됨!',
     shareText: (score) => 'REVOLV에서 ' + score.toLocaleString() + '점 달성!\n\n탭 한 번으로 궤도를 반전하는 아케이드 게임입니다.\n내 기록을 이겨보세요.\n\n' + SHARE_URL,
     x2: '점수 ×2',
@@ -1070,7 +1086,8 @@ const L = {
     nextEventLbl: 'NEXT EVENT',
     goalTo: (pts, name) => pts.toLocaleString() + ' pts to unlock ' + name,
     allCleared: 'All events unlocked!',
-    share: 'SHARE SCORE', challenge: 'CHALLENGE A FRIEND', copyLink: 'COPY LINK',
+    share: 'SHARE', challenge: 'CHALLENGE A FRIEND', copyLink: 'COPY LINK',
+    home: 'HOME', upgShort: 'BOOST', dockDaily: 'DAILY',
     copied: 'Copied!',
     shareText: (score) => 'I scored ' + score.toLocaleString() + ' in REVOLV.\n\nOne tap. Reverse orbit.\nCan you beat me?\n\n' + SHARE_URL,
     x2: 'SCORE ×2',
@@ -1136,7 +1153,8 @@ function applyLang(){
   $('lb-magnet').textContent = d.lbMagnet;
   $('lb-orbit').textContent = d.lbOrbit;
   $('tap-hint').textContent = d.tapHint;
-  $('over-hint').textContent = d.overHint;
+  if ($('over-hint')) $('over-hint').textContent = d.overHint;
+  for (const [id, k] of [['lbl-home', 'home'], ['lbl-upg', 'upgShort'], ['lbl-upg2', 'upgShort'], ['lbl-skins2', 'skins']]) if ($(id)) $(id).textContent = d[k];
   $('tut-next').textContent = d.tutNext;
   $('btn-help-close').textContent = d.close;
   $('btn-resume').textContent = d.resume;
@@ -1671,10 +1689,8 @@ function applyUpgrades(){
 function runDust(){ return Math.round((Math.floor(S.collected / 2) + Math.floor(S.score / 1000)) * (1 + upgVal('dust') / 100)); }
 let lastDust = 0;
 function addDust(n){ if (n > 0){ META.dust += n; saveMeta(); } renderMetaUI(); }
-function canBuyAny(){
-  for (const u of UPG){ const lv = upgLv(u.id); if (lv < u.cost.length && u.cost[lv] <= META.dust) return true; }
-  return SKINS.some(k => !skinUnlocked(k) && SKIN_PRICE[k.id] && SKIN_PRICE[k.id] <= META.dust);
-}
+function canBuyUpg(){ return UPG.some(u => { const lv = upgLv(u.id); return lv < u.cost.length && u.cost[lv] <= META.dust; }); }
+function canBuySkin(){ return SKINS.some(k => !skinUnlocked(k) && SKIN_PRICE[k.id] && SKIN_PRICE[k.id] <= META.dust); }
 const EVENT_STEP = 5000; // 이벤트 발동 간격 (블랙홀/피버 교차)
 const FIRST_EVENT_AT = 3000; // T-47: 첫 블랙홀을 5000→3000으로 앞당김 (이후 5000 간격)
 const RUSH_AT = 1000;    // T-47: 초반 보상 이벤트 '스파크 러시' 발동 점수
@@ -2213,6 +2229,21 @@ function startGame(){
   if (!tutSeen) startGuide();
 }
 
+// T-59: 결과 화면에서 홈으로 (메뉴 데모 상태로 되돌림)
+function goHome(){
+  if (S.mode !== 'over') return;
+  cancelAnimationFrame(countRaf);
+  S.mode = 'menu';
+  items = []; comets = []; texts = []; ripples = [];
+  S.dual = false; P.ring = 0; P.rk = 1; S.orbitK = 1; R = Rbase; P.dir = 1;
+  S.bhActive = false; S.feverT = 0; S.shieldT = 0; hueShift = 0;
+  $('over').classList.remove('show');
+  $('menu').classList.add('show');
+  $('hud').classList.remove('show');
+  updateMenuGoal(); renderDaily(); renderSkins(); renderMetaUI();
+  applyMusicVol(0.8);
+  track('go_home', { score: S.score });
+}
 function die(spike){
   if (S.mode === 'playing' && S.reviveLeft > 0){ secondChance(spike); return; }
   S.mode = 'dying'; S.dyingT = 0;
@@ -3683,9 +3714,9 @@ function onMissionDone(m){
 function renderDaily(){
   ensureDaily();
   const d = L[lang], c = D.m.filter(x => x.done).length;
-  $('lbl-daily').textContent = d.daily + ' ' + c + '/3';
-  $('lbl-daily-over').textContent = d.dailyOver(c);
-  $('btn-daily-over').classList.toggle('all', c === 3);
+  for (const id of ['lbl-daily', 'lbl-daily2']) $(id).textContent = d.dockDaily;
+  for (const id of ['daily-cnt', 'daily-cnt2']) $(id).textContent = c === 3 ? '✓' : c + '/3';
+  for (const id of ['btn-daily-open', 'btn-daily-over']) $(id).classList.toggle('all', c === 3);
   $('daily-sub').textContent = d.dailySub(dailyStreak());
   $('daily-list').innerHTML = D.m.map(m =>
     '<div class="daily-row' + (m.done ? ' done' : '') + '"><div class="daily-top"><span class="daily-chk">' + (m.done ? '✓' : '') + '</span>' +
@@ -3788,13 +3819,12 @@ function buyUpg(id){
   sndBuy(); renderUpg(); renderMetaUI(); renderSkins();
   const r = row(); if (r) r.classList.add('flash');
 }
-// 홈·게임오버의 업그레이드 버튼 (살 수 있는 게 있으면 배지 + 반짝임)
+// 홈·결과 화면 독: 살 수 있는 업그레이드/스킨이 있으면 해당 버튼에 점 + 반짝임, 결과 화면엔 이번 판 적립량
 function renderMetaUI(){
-  const d = L[lang], can = canBuyAny();
-  if ($('lbl-upg')) $('lbl-upg').textContent = d.upg + ' · ' + META.dust.toLocaleString();
-  if ($('lbl-upg-over')) $('lbl-upg-over').textContent = d.overDust(lastDust) + ' · ' + d.upg;
-  for (const id of ['btn-upg-open', 'btn-upg-over']) if ($(id)) $(id).classList.toggle('can', can);
-  for (const id of ['upg-badge', 'upg-badge2']) if ($(id)) $(id).textContent = d.upgCan;
+  const cu = canBuyUpg(), cs = canBuySkin();
+  for (const id of ['btn-upg-open', 'btn-upg-over']) if ($(id)) $(id).classList.toggle('can', cu);
+  for (const id of ['btn-skins-open', 'btn-skins-over']) if ($(id)) $(id).classList.toggle('can', cs);
+  if ($('over-dust')) $('over-dust').textContent = S.mode === 'over' || S.mode === 'dying' ? '✦ +' + lastDust.toLocaleString() : '';
 }
 function setSkin(id){
   skinId = id;
@@ -3829,7 +3859,7 @@ function renderSkins(){
     });
     grid.appendChild(b);
   }
-  for (const id of ['skin-dot']){ const el = $(id); el.style.background = skinCss(cur); el.style.boxShadow = skinGlow(cur); }
+  for (const id of ['skin-dot', 'skin-dot2']){ const el = $(id); el.style.background = skinCss(cur); el.style.boxShadow = skinGlow(cur); }
 }
 
 // 콤보·피버로 화면 블룸이 강해질 때 오브가 하얀 빛 덩어리로 커지지 않도록 오브만 낮춤 (1 → 최대 0.6)
@@ -4279,7 +4309,7 @@ function primaryAction(){
 }
 // 포인터(터치+마우스 통합)
 window.addEventListener('pointerdown', e => {
-  if (e.target.closest('.btn') || e.target.closest('.skill') || e.target.closest('.share-btn') || e.target.closest('a')) return; // 버튼은 자체 핸들러 사용
+  if (e.target.closest('.btn') || e.target.closest('.skill') || e.target.closest('.share-btn') || e.target.closest('.dock-btn') || e.target.closest('a')) return; // 버튼은 자체 핸들러 사용
   if ($('board').classList.contains('show') || $('nick').classList.contains('show')) return; // 리더보드/닉네임 화면에서는 재시작 방지
   audioCtx();
   primaryAction();
@@ -4428,13 +4458,18 @@ $('upg').addEventListener('click', e => {
   if (e.target === $('upg')) $('upg').classList.remove('show');
 });
 // T-48 스킨 페이지 열기/닫기 + 게임오버 화면의 새 스킨 장착
-$('btn-skins-open').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
-$('btn-skins-open').addEventListener('click', e => {
-  e.stopPropagation();
-  audioCtx(); sndClick(); pendingSkin = null; renderSkins();
-  $('skins').classList.add('show');
-  SkinPV.start();
-});
+for (const id of ['btn-skins-open', 'btn-skins-over']){
+  $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+  $(id).addEventListener('click', e => {
+    e.stopPropagation();
+    audioCtx(); sndClick(); pendingSkin = null; renderSkins();
+    $('skins').classList.add('show');
+    SkinPV.start();
+  });
+}
+// T-59 결과 화면 → 홈 (스킨·업그레이드를 고른 뒤 홈에서 다시 시작)
+$('btn-home').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-home').addEventListener('click', e => { e.stopPropagation(); audioCtx(); sndClick(); goHome(); });
 // 닫기는 click에서 처리 — pointerdown에서 닫으면 뒤따르는 click이 아래 버튼(랭킹 등)을 눌러버림
 $('btn-skins-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
 $('btn-skins-close').addEventListener('click', e => {
