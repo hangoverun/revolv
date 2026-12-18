@@ -39,20 +39,14 @@ function virtualClock(){
 
 // 자동 조종 (12/18 T-61: '간발의 회피' 연출)
 // - 스파이크는 충돌 직전 마지막 프레임에 반전(듀얼 오빗이면 반대 궤도가 비어 있을 때 궤도 전환)으로 피한다
-// - 스파이크에 다가가는 순간부터 짧은 슬로모션(__slowK) → 회피 직후 정상 속도로 복귀
+// - 슬로모션 없이 실제 게임 속도 그대로 (CrazyGames: 영상 속도 조작 금지, Wan님 요청으로 제거)
 // - 그 외에는 스파크를 쫓아 반전·궤도 전환을 자주 해서 플레이가 살아 보이게
 function autopilotInit(){
-  let cd = 0, slowCd = 0;
-  window.__slowLeft = 0; window.__slowMax = 0; window.__dodges = 0; // 슬로모션 횟수는 녹화 직전에 클립별로 지정
-  // 프레임마다 게임 시간 배율: 슬로모션 구간은 0.35배, 끝 5프레임은 서서히 복귀
-  window.__slowK = () => {
-    if (window.__slowLeft <= 0) return 1;
-    const f = window.__slowLeft--;
-    return f > 5 ? 0.35 : 1 - f * 0.13;
-  };
+  let cd = 0;
+  window.__dodges = 0;
   window.__auto = dt => {
     if (S.mode !== 'playing' || dt <= 0) return;
-    cd -= dt; slowCd -= dt;
+    cd -= dt;
     const TAUv = Math.PI * 2;
     const ahead = it => { let d = ((it.angle - P.angle) * P.dir) % TAUv; return d < 0 ? d + TAUv : d; };
     const ringOf = it => it.ring || 0;
@@ -70,10 +64,6 @@ function autopilotInit(){
       return best ? bestGap : null;
     };
     const near = danger(P.ring || 0, 1e9);
-    // 접근 슬로모션: 충돌 0.13초 전부터 약 0.3초(게임 시간) → 회피 순간이 슬로모션 한가운데
-    if (near !== null && near < v * 0.13 && slowCd <= 0 && window.__slowMax > 0){
-      window.__slowLeft = 22; window.__slowMax--; slowCd = 1.2;
-    }
     // 마지막 순간 회피: 다음 프레임 이동량 안쪽으로 들어오면
     if (near !== null && near < v * dt * 1.3 + 1.5){
       const other = P.ring ? 0 : 1;
@@ -133,15 +123,15 @@ module.exports = async function record({ file, out, view, dsf = 1.5, fps = 25, c
       window.dailyEvent = () => {}; // 데일리 미션 완료 팝업이 연출을 가리지 않게
       if (!menu){ startGame(); $('tap-hint').style.display = 'none'; }
     }, !!clip.menu);
-    // 프레임마다 __slowK() 배율만큼 게임 시간을 진행 (슬로모션 구간은 0.3배)
-    const step = n => page.evaluate(([n, dtMs]) => { for (let i = 0; i < n; i++){ const k = __slowK(); __auto(dtMs * k / 1000); __vstep(dtMs * k); } }, [n, dtMs]);
+    // 프레임마다 정확히 1/fps초씩 게임 시간을 진행 (실제 속도)
+    const step = n => page.evaluate(([n, dtMs]) => { for (let i = 0; i < n; i++){ __auto(dtMs / 1000); __vstep(dtMs); } }, [n, dtMs]);
     await step(Math.round(0.5 * fps));      // 시작 연출 안정화
     await page.evaluate(clip.setup);
     await page.evaluate(() => { if (S.mode === 'playing'){ $('score').textContent = S.score; updateCombo(); } }); // HUD를 세팅 점수에 맞춤
     await step(Math.round(0.4 * fps));
     const dir = `${out}/frames-${clip.name}`;
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
-    await page.evaluate(n => { window.__slowMax = n; window.__dodges = 0; }, clip.slowmo ?? 2);
+    await page.evaluate(() => { window.__dodges = 0; });
     const at = (clip.at || []).slice();
     const n = Math.round(clip.dur * fps);
     for (let f = 0; f < n; f++){
