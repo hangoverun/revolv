@@ -204,6 +204,12 @@ SKILLS
 Charge and fire a Shield to smash through spikes, or a Magnet to pull in every spark
 on the orbit at once. Knowing when to spend them is most of the skill ceiling.
 
+STARDUST & UPGRADES
+Every run turns your sparks into Stardust. Spend it between runs on permanent upgrades —
+longer Shield, faster recharges, a wider combo window, a once-per-run Second Chance —
+or on any orb skin you haven't unlocked yet. Upgrades are capped, so the leaderboard
+still comes down to skill.
+
 GLOBAL LEADERBOARD
 Every run is ranked against players worldwide. Pick a nickname once and your best score
 is tracked automatically — no account, no sign-up.
