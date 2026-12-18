@@ -38,14 +38,15 @@ def patch(src: str) -> str:
         r"[ \t]*<button class=\"share-btn\" id=\"btn-copy\">.*?</button>\n", re.S
     )
     src, n = btn_copy.subn("", src)
-    assert n == 1, f"COPY LINK 버튼을 정확히 1개 제거해야 하는데 {n}개 매치됨"
+    # T-59(12/18): 원본에서도 링크 복사 버튼을 없앰(공유 버튼이 대신함) → 0개면 그대로 통과
+    assert n in (0, 1), f"COPY LINK 버튼은 0~1개여야 하는데 {n}개 매치됨"
 
     # 클릭 핸들러도 함께 제거 (버튼이 없어도 if 가드로 안전하지만, 죽은 코드 정리)
     handler = re.compile(
         r"if \(\$\('btn-copy'\)\) \$\('btn-copy'\)\.addEventListener\(.*?\n\}\);\n", re.S
     )
     src, n = handler.subn("", src)
-    assert n == 1, f"btn-copy 핸들러를 정확히 1개 제거해야 하는데 {n}개 매치됨"
+    assert n in (0, 1), f"btn-copy 핸들러는 0~1개여야 하는데 {n}개 매치됨"
 
     # ---- 3) 공유 텍스트 꼬리 공백 정리 --------------------------------------
     old_text = "  const text = L[lang].shareText(score);"
