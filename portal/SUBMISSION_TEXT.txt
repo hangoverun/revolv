@@ -1,0 +1,90 @@
+REVOLV — CrazyGames 제출용 문구 (각 칸에 그대로 복사해서 붙여넣기)
+=====================================================================
+
+[Title]
+REVOLV
+
+
+[Short description / 한 줄 소개]
+One tap flips your orbit. Collect sparks, dodge spikes, chase the world record.
+
+
+[Description]
+REVOLV is a one-tap arcade game built around a single decision, made over and over:
+reverse your orbit — or don't.
+
+Your orb circles a central core. Tap anywhere to flip its direction. Collect sparks to
+build your combo, dodge the spikes, and survive. That's the whole game — and it takes
+about four seconds to learn.
+
+Runs last from thirty seconds to a couple of minutes, which is roughly long enough to
+say "one more try" about fifteen times.
+
+THE SCORE HIDES THINGS
+Push your score high enough and the game starts changing around you:
+- 1,000 — Spark Rush: extra sparks flood your orbit
+- 3,000 — Black Hole: your orbit collapses inward
+- 8,000 — Supernova Fever: double score and a shower of sparks
+- 12,000 — Dual Orbit: a second ring unlocks
+- 19,000 — Comet Zone: telegraphed projectiles cut straight through your path
+A progress bar always shows how close the next event is.
+
+DAILY MISSIONS & ORB SKINS
+Three new missions every day. Clear them all to build a streak and earn exclusive
+mission skins — or beat your best score to unlock six more orbs, up to the
+color-shifting Prism.
+
+SKILLS
+Charge and fire a Shield to smash through spikes, or a Magnet to pull in every spark
+on the orbit at once. Knowing when to spend them is most of the skill ceiling.
+
+STARDUST & UPGRADES
+Every run turns your sparks into Stardust. Spend it between runs on permanent upgrades —
+longer Shield, faster recharges, a wider combo window, a once-per-run Second Chance —
+or on any orb skin you haven't unlocked yet. Upgrades are capped, so the leaderboard
+still comes down to skill.
+
+GLOBAL LEADERBOARD
+Every run is ranked against players worldwide. Pick a nickname once and your best score
+is tracked automatically — no account, no sign-up.
+
+FEATURES
+- No install, no account — plays instantly in your browser
+- Works on desktop and mobile, portrait or landscape
+- An adaptive soundtrack that builds with your combo, fever and black hole moments
+- Progress saved in your browser
+- English and Korean
+
+
+[Controls / Instructions]
+Tap the screen (or click, or press SPACE) to reverse your orbit direction.
+Collect the sparks. Avoid the spikes.
+Q — Shield (smash through spikes)
+E — Magnet (pull in every spark)
+S — Switch orbit (after Dual Orbit unlocks)
+On mobile, use the on-screen buttons.
+
+
+[Category]
+Arcade   (Arcade가 없으면 Casual)
+
+
+[Tags] — 목록에서 고르는 방식이면 아래 중 있는 것만 선택
+Arcade, One Button, Hyper Casual, High Score, Minimalist, Endless, Reflex,
+Score Attack, Singleplayer, Space, Avoid, Skill
+
+
+[Developer notes / Notes for the reviewer] — 심사자에게 남기는 칸이 있을 때만
+An earlier version of REVOLV was submitted in August and was not accepted on overall
+quality. Since then the game has been substantially reworked:
+- Visuals: new WebGL post-processing (bloom, black hole gravitational lensing, shockwaves),
+  richer particles, per-skin orb trails, a death slow-motion sequence and polished UI motion.
+- Audio: an adaptive soundtrack whose layers build with combo, fever and the black hole,
+  spark pickups tuned to the music, and a fully redesigned set of layered sound effects.
+- Onboarding: an in-play tutorial on the first run and contextual tips for each skill.
+- Clear goals: a "next event" target on the home and results screens and a progress bar
+  during play; daily missions with a streak.
+- Progression: 8 orb skins and a Stardust meta loop with capped permanent upgrades.
+- Pacing and results: a faster opening, a cleaner results screen with one-tap retry,
+  and Home / Skins / Upgrades reachable directly from game over.
+The build is a single HTML file (~75 KB zipped), uses relative paths only, and needs no SDK.
