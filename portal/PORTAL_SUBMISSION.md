@@ -110,12 +110,20 @@ GA4, 개인정보처리방침 링크(규정상 예외), Instagram 링크(메뉴 
 T-46 결과 화면 흐름, T-47 초반 페이싱, T-48 스킨, T-51 데일리 미션)에 더해, 12/17 그래픽·사운드 대폭 강화
 (T-54 WebGL 블룸·블랙홀 렌즈, T-55 파티클·스킨별 꼬리·연출, T-56 적응형 음악·효과음, T-57 UI 모션)를 반영한 새 빌드로 다시 제출한다.
 
-1. 개발자 포털에서 기존 REVOLV 게임 → 새 빌드 업로드: `revolv-portal.zip`
-2. 커버 3종 교체: `covers/` (굵은 타이틀 + 오브·스파크·스파이크로 장르가 보이게 새로 제작, 12/17 리본 꼬리·빛 번짐 반영)
-3. 프리뷰 영상 2종 교체: `preview/` (커버로 시작 → 스파크 러시·블랙홀·피버·듀얼 오빗/혜성, 스킨 4종 노출, 12/17 WebGL 효과 최고 품질로 재촬영)
-4. 설명·조작법을 아래 6번 최신 문구로 교체
-5. QA 도구로 미리보기 → 제출
-6. 통과 시 Basic Launch(7~21일): 평균 플레이시간·D1 리텐션·1분 전환율·썸네일 CTR 4개 지표로 평가
+> ⚠️ **기존(반려된) 게임을 수정하지 말고 `Add a new game`으로 새로 제출한다.** (12/18 정정)
+> CrazyGames FAQ "Can I submit a game again if it didn't make it through the first time?" 원문:
+> "Absolutely, as long as you've made clear improvements to the game … Before resubmitting **(as a new submission)**,
+> check your game against those three points" — 세 가지 = 분명한 목표, 매끄럽고 다듬어진 플레이, 바로 이해되는 온보딩.
+> 작은 수정만으로 다시 내면 결과가 같을 가능성이 높다고 명시돼 있다.
+
+1. 개발자 포털에서 `Add a new game` → HTML5 → 새 빌드 업로드: `revolv-portal.zip`
+2. 커버 3종 업로드: `covers/` (굵은 타이틀 + 오브·스파크·스파이크로 장르가 보이게 새로 제작, 12/17 리본 꼬리·빛 번짐 반영)
+3. 프리뷰 영상 2종 업로드: `preview/` (커버로 시작 → 스파크 러시·블랙홀·피버·듀얼 오빗/혜성, 스킨 4종 노출, 12/17 WebGL 효과 최고 품질로 재촬영)
+4. 설명·조작법은 아래 6번 최신 문구, Category/Tags는 T-40 때와 같게(Arcade / Avoid · Skill · 1 Player · Obstacle · Survival)
+5. 개발자 메모(심사자에게 전달되는 칸이 있으면)에 8/5 반려 이후 달라진 점을 구체적으로 적기
+6. QA 도구로 미리보기 → 제출
+7. 통과 시 Basic Launch(7~21일): 평균 플레이시간·D1 리텐션·1분 전환율·썸네일 CTR 4개 지표로 평가
+   - Basic Launch 재시작은 게임당 1회, 시작 후 7일 안에만 가능(이후 통계만 반영) → 초반 지표가 나쁘면 고친 뒤 쓰는 카드로 남겨둘 것
 
 **12/14 요구사항 원문 확인 결과**: Basic Launch는 SDK 불필요(Full Launch 선정 시 필수), 광고는 SDK로만
 허용(우리는 광고 없음), 용량 50MB 이하(170KB), SDK 외 개인정보 수집 시 새 플레이어에게 막지 않는
