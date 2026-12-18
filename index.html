@@ -949,7 +949,7 @@ const L = {
     upg: '업그레이드', upgCan: '구매 가능', upgDesc: '판마다 스파크가 스타더스트 ✦로 쌓여요. 영구 강화에 쓰세요',
     upgName: { sdur: '무적 지속', scd: '무적 충전', mcd: '자석 충전', combo: '콤보 유지', revive: '세컨드 찬스', dust: '스타더스트 보너스' },
     upgSec: '초', upgRevOff: '판마다 1번, 치명타를 막고 살아남기', upgRevOn: '<b>판마다 1번 부활</b>',
-    upgNote: '미션 1개 완료 ✦25 · 하루 미션 모두 완료 ✦50 추가',
+    upgNote: (m, a) => '미션 1개 완료 ✦' + m + ' · 하루 미션 모두 완료 ✦' + a + ' 추가',
     overDust: n => '+' + n.toLocaleString(),
     skinReq: n => '최고 ' + n.toLocaleString() + '점', skinOn: '장착 중',
     skinNew: n => '새 스킨 해금 · ' + n, skinEquip: '장착',
@@ -1041,7 +1041,7 @@ const L = {
     upg: 'UPGRADES', upgCan: 'READY', upgDesc: 'Sparks turn into Stardust ✦ every run. Spend it on permanent upgrades',
     upgName: { sdur: 'Shield Time', scd: 'Shield Charge', mcd: 'Magnet Charge', combo: 'Combo Window', revive: 'Second Chance', dust: 'Stardust Bonus' },
     upgSec: 's', upgRevOff: 'Once per run, survive a fatal hit', upgRevOn: '<b>One revive every run</b>',
-    upgNote: 'Each mission ✦25 · clear all daily missions for ✦50 more',
+    upgNote: (m, a) => 'Each mission ✦' + m + ' · clear all daily missions for ✦' + a + ' more',
     overDust: n => '+' + n.toLocaleString(),
     skinReq: n => 'Best ' + n.toLocaleString(), skinOn: 'EQUIPPED',
     skinNew: n => 'New skin unlocked · ' + n, skinEquip: 'EQUIP',
@@ -1633,12 +1633,12 @@ let COMBO_T = 4;       // 콤보 유지 시간 (초)
 // 판마다 먹은 스파크(+점수 보너스)가 스타더스트로 쌓이고, 판과 판 사이에 업그레이드·스킨 구매에 쓴다.
 // 리더보드 공정성: 생존·편의 위주로 상한을 두고, 점수에 직접 닿는 콤보 유지는 3단계(+0.9초)까지만.
 const UPG = [
-  { id: 'sdur',   base: 3,  step: 0.3,  unit: 's', cost: [30, 70, 130, 210, 320] },
-  { id: 'scd',    base: 7,  step: -0.4, unit: 's', cost: [30, 70, 130, 210, 320] },
-  { id: 'mcd',    base: 10, step: -0.8, unit: 's', cost: [30, 70, 130, 210, 320] },
-  { id: 'combo',  base: 4,  step: 0.3,  unit: 's', cost: [60, 150, 300] },
-  { id: 'revive', base: 0,  step: 1,    unit: 'x', cost: [400] },
-  { id: 'dust',   base: 0,  step: 10,   unit: '%', cost: [40, 90, 160, 250, 380] },
+  { id: 'sdur',   base: 3,  step: 0.3,  unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'scd',    base: 7,  step: -0.4, unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'mcd',    base: 10, step: -0.8, unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'combo',  base: 4,  step: 0.3,  unit: 's', cost: [150, 400, 800] },
+  { id: 'revive', base: 0,  step: 1,    unit: 'x', cost: [1200] },
+  { id: 'dust',   base: 0,  step: 10,   unit: '%', cost: [80, 200, 400, 700, 1100] },
 ];
 const UPG_IC = {
   sdur: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 2.6v5.1c0 4.6-2.9 8.2-7 9.8-4.1-1.6-7-5.2-7-9.8V5.6L12 3z"/><path d="M12 8v4l2.5 1.6" stroke-linecap="round"/></svg>',
@@ -1648,8 +1648,9 @@ const UPG_IC = {
   revive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
   dust: '<span class="dust-ic">✦</span>',
 };
-const DUST_MISSION = 25, DUST_ALL = 50;
-const SKIN_PRICE = { ember: 120, aurora: 300, violet: 500, solar: 800, prism: 1400, lunar: 600, nebula: 1000 };
+// 12/18 밸런스 조정(Wan님: 보상이 크고 가격이 쌈): 적립 약 1/2, 가격 약 2.5배 → 초반 첫 구매 5~7판, 전부 강화까지 수백 판
+const DUST_MISSION = 10, DUST_ALL = 20;
+const SKIN_PRICE = { ember: 400, aurora: 900, violet: 1500, solar: 2400, prism: 4000, lunar: 1800, nebula: 3000 };
 const META = (() => {
   const m = { dust: 0, upg: {}, owned: [] };
   try {
@@ -1669,8 +1670,8 @@ function upgVal(id, lv){ const u = upgDef(id); return +(u.base + u.step * (lv ==
 function applyUpgrades(){
   SHIELD_DUR = upgVal('sdur'); SHIELD_CD = upgVal('scd'); MAGNET_CD = upgVal('mcd'); COMBO_T = upgVal('combo');
 }
-// 이번 판 스타더스트 = 스파크 수 + 점수 500점당 1, 보너스 업그레이드 단계당 +10%
-function runDust(){ return Math.round((S.collected + Math.floor(S.score / 500)) * (1 + upgVal('dust') / 100)); }
+// 이번 판 스타더스트 = 스파크 2개당 1 + 점수 1,000점당 1, 보너스 업그레이드 단계당 +10%
+function runDust(){ return Math.round((Math.floor(S.collected / 2) + Math.floor(S.score / 1000)) * (1 + upgVal('dust') / 100)); }
 let lastDust = 0;
 function addDust(n){ if (n > 0){ META.dust += n; saveMeta(); } renderMetaUI(); }
 function canBuyAny(){
@@ -3773,7 +3774,7 @@ function renderUpg(){
     row.appendChild(b);
     list.appendChild(row);
   }
-  $('upg-note').textContent = d.upgNote;
+  $('upg-note').textContent = d.upgNote(DUST_MISSION, DUST_ALL);
 }
 function buyUpg(id){
   const u = upgDef(id), lv = upgLv(id);
