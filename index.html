@@ -341,6 +341,44 @@ body{
 .share-btn.skin-unlock.equipped{animation:none;border-color:rgba(125,249,255,.5);color:var(--cyan)}
 @keyframes unlockPulse{0%,100%{box-shadow:0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 18px rgba(255,209,102,.45)}}
 
+/* ---------- T-58 스타더스트 · 업그레이드 ---------- */
+#upg{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
+.dust-ic{display:inline-block;color:#d6b4ff;text-shadow:0 0 8px rgba(178,107,255,.9)}
+.dust-bal{margin-top:10px;font-family:var(--font-d);font-size:22px;font-weight:700;letter-spacing:.06em;color:#f0e4ff;text-shadow:0 0 12px rgba(178,107,255,.7)}
+.upg-list{margin-top:14px;display:flex;flex-direction:column;gap:9px;text-align:left}
+.upg-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;border:1px solid rgba(232,230,255,.12);background:rgba(5,4,15,.35)}
+.upg-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-family:var(--font-d);font-weight:700;
+  color:var(--cyan);background:rgba(125,249,255,.08);border:1px solid rgba(125,249,255,.25)}
+.upg-ic svg{width:18px;height:18px}
+.upg-mid{flex:1;min-width:0}
+.upg-name{font-size:13px;color:#fff}
+.upg-eff{margin-top:2px;font-size:12px;color:rgba(232,230,255,.65)}
+.upg-eff b{color:var(--cyan);font-weight:600}
+.upg-pips{margin-top:6px;display:flex;gap:3px}
+.upg-pips i{width:13px;height:4px;border-radius:2px;background:rgba(232,230,255,.15)}
+.upg-pips i.on{background:linear-gradient(90deg,#7df9ff,#b26bff)}
+.upg-buy{flex:none;min-width:70px;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid rgba(178,107,255,.7);background:rgba(178,107,255,.16);
+  color:#f0e4ff;font-family:var(--font-d);font-size:13px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:transform .12s}
+.upg-buy:active{transform:scale(.92)}
+.upg-buy.no{opacity:.4;cursor:default}
+.upg-buy.max{border-color:rgba(125,249,255,.35);background:none;color:var(--cyan);cursor:default}
+.upg-row.flash{animation:upgFlash .55s ease-out}
+.upg-row.nofund,.skin-cell.nofund{animation:shakeX .3s}
+@keyframes upgFlash{30%{box-shadow:0 0 22px rgba(178,107,255,.6);border-color:rgba(214,180,255,.9)}}
+@keyframes shakeX{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.upg-note{margin-top:12px;font-size:12px;line-height:1.6;color:rgba(232,230,255,.55)}
+.share-btn.btn-upg{border-color:rgba(178,107,255,.65);color:#e3cbff}
+.share-btn.btn-upg .badge{display:none;padding:2px 7px;border-radius:999px;background:#9b5cff;color:#fff;font-size:10px;letter-spacing:.06em}
+.share-btn.btn-upg.can .badge{display:inline-block}
+.share-btn.btn-upg.can{animation:upgPulse 1.6s ease-in-out infinite}
+@keyframes upgPulse{0%,100%{box-shadow:0 0 0 rgba(178,107,255,0)}50%{box-shadow:0 0 18px rgba(178,107,255,.55)}}
+#menu .btn-upg{margin:14px auto 0}
+.mini-row{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.mini-row .share-btn{margin:0;padding:8px 14px;font-size:11px}
+.skin-cell.buy .sub{color:#d6b4ff}
+.skin-cell.confirm{border-color:#b26bff;box-shadow:0 0 14px rgba(178,107,255,.45)}
+.skin-cell.confirm .sub{color:#fff}
+
 /* ---------- 도움말 페이지 ---------- */
 #help{z-index:40;background:rgba(5,4,15,.7);backdrop-filter:blur(4px)}
 .help-panel{
@@ -560,7 +598,7 @@ body{
 /* 모션 최소화 설정 존중 */
 @media (prefers-reduced-motion:reduce){
   #menu.show .panel>*,#over.show .panel>*,#menu.show .logo,.over-score.land,#over.show #new-record.show{animation:none!important}
-  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show{animation:none}
+  .logo,#tap-hint,#new-record,.skill.ready,.skill.spotlight,.tut-next,#guide.hold #guide-msg,.share-btn.skin-unlock.show,.share-btn.btn-upg.can,.upg-row.flash,.upg-row.nofund,.skin-cell.nofund{animation:none}
 }
 /* ---------- 디자인 평가 반영 (가독성 · 터치 영역 · 홈 정리 · 큰 화면 배율) ---------- */
 /* 가독성·터치 영역: 작은 글씨 12px 이상, 대비 4.5:1 이상, 버튼 높이 44px 이상 */
@@ -588,6 +626,32 @@ body{
 @media (min-width:1000px) and (min-height:900px){
   .overlay .panel,#skills,#goalbar,#combo,#best-hud,#score{zoom:1.5}
 }
+/* T-58: 결과 화면은 항목이 가장 많아 낮은 화면에서 맨 위(GAME OVER)가 잘렸음
+   → 큰 화면 배율을 높이에 맞춰 낮추고, 낮은 화면은 여백 압축 + 부가 문구 숨김, 그래도 넘치면 축소 */
+@media (min-width:700px) and (min-height:800px){ #over .panel{zoom:1.1} }
+@media (min-width:1000px) and (min-height:900px){ #over .panel{zoom:1.22} }
+@media (min-width:1000px) and (min-height:1100px){ #over .panel{zoom:1.5} }
+@media (max-height:780px){
+  #over{padding:14px 20px}
+  #over .over-score{margin-top:8px}
+  #over .over-best{margin-top:8px}
+  #over #new-record{margin-top:6px}
+  #over .over-save,#over .skin-unlock{margin-top:10px}
+  #over .next-goal{margin-top:10px}
+  #over .mini-row{margin-top:10px}
+  #over .btn.restart{margin-top:18px}
+  #over .share-row{margin-top:12px}
+  #over .hint,#over .over-contact{display:none}
+}
+@media (max-height:640px){ #over .next-goal .lbl{display:none} }
+/* 좁은 화면: 결과 화면의 '구매 가능' 배지를 점으로 줄여 업그레이드·미션 버튼이 한 줄에 들어가게 */
+@media (max-width:420px){
+  .mini-row .btn-upg.can .badge{font-size:0;width:8px;height:8px;padding:0;border-radius:50%;box-shadow:0 0 8px #b26bff}
+  .mini-row{gap:6px}
+  .mini-row .share-btn{padding:8px 12px;letter-spacing:.08em}
+}
+@media (max-height:600px) and (max-width:360px){ #over .panel{zoom:.9} }
+@media (max-height:500px){ #over .panel{zoom:.75} }
 </style>
 </head>
 <body>
@@ -635,6 +699,7 @@ body{
     <div class="tagline">One Tap · Reverse Orbit</div>
     <div class="next-goal" id="menu-goal"></div>
     <button class="btn" id="btn-start">START</button>
+    <button class="share-btn btn-upg" id="btn-upg-open"><span class="dust-ic">✦</span><span id="lbl-upg"></span><span class="badge" id="upg-badge"></span></button>
     <div class="hint" id="menu-hint"></div>
     <div class="rules">
       <span><span class="mini-ic" style="filter:drop-shadow(0 0 6px rgba(255,209,102,.8))"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><defs><linearGradient id="rvSparkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.5" stop-color="#ffd166"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs><path d="M12 1.8L18.2 12L12 22.2L5.8 12Z" transform="rotate(28 12 12)" stroke="rgba(255,209,102,.5)" stroke-width="1"/><path d="M12 3.8L16.9 12L12 20.2L7.1 12Z" fill="url(#rvSparkG)"/><path d="M12 3.8V20.2M7.1 12H16.9" stroke="rgba(255,255,255,.55)" stroke-width="1"/></svg></span><span id="lg-spark"></span></span>
@@ -663,7 +728,10 @@ body{
     <button class="share-btn over-save" id="btn-save-rank"><span class="share-ic">🏆</span><span id="lbl-save-rank"></span></button>
     <button class="share-btn skin-unlock" id="over-unlock"><span class="skin-dot" id="unlock-dot"></span><span id="over-unlock-lbl"></span></button>
     <div class="next-goal" id="over-goal"></div>
-    <button class="share-btn daily-mini" id="btn-daily-over"><span class="share-ic">📅</span><span id="lbl-daily-over"></span></button>
+    <div class="mini-row">
+      <button class="share-btn btn-upg" id="btn-upg-over"><span class="dust-ic">✦</span><span id="lbl-upg-over"></span><span class="badge" id="upg-badge2"></span></button>
+      <button class="share-btn daily-mini" id="btn-daily-over"><span class="share-ic">📅</span><span id="lbl-daily-over"></span></button>
+    </div>
     <button class="btn restart" id="btn-restart">RETRY</button>
     <div class="share-row">
       <button class="share-btn" id="btn-share"><span class="share-ic">↗</span><span id="lbl-share"></span></button>
@@ -743,6 +811,18 @@ body{
   </div>
 </div>
 
+<!-- T-58: 스타더스트 업그레이드 (홈·게임오버 화면) -->
+<div class="overlay" id="upg">
+  <div class="panel help-panel">
+    <div class="help-title">UPGRADES</div>
+    <div class="dust-bal" id="dust-bal"></div>
+    <div class="skins-desc" id="upg-desc"></div>
+    <div class="upg-list" id="upg-list"></div>
+    <div class="upg-note" id="upg-note"></div>
+    <button class="btn small" id="btn-upg-close"></button>
+  </div>
+</div>
+
 <!-- 도움말 페이지 (홈 화면 ? 버튼으로 열기) -->
 <div class="overlay" id="help">
   <div class="panel help-panel">
@@ -758,6 +838,8 @@ body{
         <div id="h-shield"></div></div>
       <div class="help-row"><span class="help-ic" style="color:var(--amber)"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><path d="M6 3h4.6v8a1.4 1.4 0 0 0 2.8 0V3H18v8a6 6 0 0 1-12 0V3z"/><path d="M6 3h4.6v3H6z" opacity=".45"/><path d="M13.4 3H18v3h-4.6z" opacity=".45"/></svg></span>
         <div id="h-magnet"></div></div>
+      <div class="help-row"><span class="help-ic dust-ic">✦</span>
+        <div id="h-dust"></div></div>
       <div class="help-row"><span class="help-ic">✨</span>
         <div id="h-rush"></div></div>
       <div class="help-row"><span class="help-ic">🕳️</span>
@@ -862,7 +944,13 @@ const L = {
     overHint: '화면을 탭해도 바로 재시작됩니다',
     tutNext: '탭하여 계속 ▸',
     close: '닫기',
-    skins: '스킨', skinTitle: 'ORB SKINS', skinDesc: '최고 기록을 올리면 새 오브가 열립니다',
+    skins: '스킨', skinTitle: 'ORB SKINS', skinDesc: '최고 기록을 올리거나 스타더스트 ✦로 새 오브를 열 수 있어요',
+    skinPrice: n => '✦' + n.toLocaleString(), skinBuyTap: n => '✦' + n.toLocaleString() + ' · 탭하면 구매', skinNoFund: '스타더스트 부족',
+    upg: '업그레이드', upgCan: '구매 가능', upgDesc: '판마다 스파크가 스타더스트 ✦로 쌓여요. 영구 강화에 쓰세요',
+    upgName: { sdur: '무적 지속', scd: '무적 충전', mcd: '자석 충전', combo: '콤보 유지', revive: '세컨드 찬스', dust: '스타더스트 보너스' },
+    upgSec: '초', upgRevOff: '판마다 1번, 치명타를 막고 살아남기', upgRevOn: '<b>판마다 1번 부활</b>',
+    upgNote: (m, a) => '미션 1개 완료 ✦' + m + ' · 하루 미션 모두 완료 ✦' + a + ' 추가',
+    overDust: n => '+' + n.toLocaleString(),
     skinReq: n => '최고 ' + n.toLocaleString() + '점', skinOn: '장착 중',
     skinNew: n => '새 스킨 해금 · ' + n, skinEquip: '장착',
     skinNext: (n, pts) => '다음 스킨 <b>' + n + '</b> · 최고 ' + pts.toLocaleString() + '점',
@@ -915,6 +1003,7 @@ const L = {
       spike: '<b>스파이크 회피</b><br>점선 경고 후 무장됩니다. 닿으면 게임 오버!',
       shield: '<b>무적</b> (PC: Q)<br>7초마다 충전. 발동하면 3초간 스파이크를 파괴하며 통과합니다.',
       magnet: '<b>자석</b> (PC: E)<br>10초마다 충전. 궤도 위 모든 스파크를 한 번에 흡수합니다.',
+      dust: '<b>스타더스트 ✦</b><br>먹은 스파크와 점수만큼 판마다 쌓입니다. 업그레이드로 무적·자석·콤보를 강화하고 스킨도 살 수 있어요.',
       rush: '<b>스파크 러시</b> (1000점)<br>6초간 스파크가 4개로 늘어납니다. 콤보를 이어가세요!',
       bh: '<b>블랙홀</b> (3000·13000점…)<br>10초간 궤도가 70%로 줄어듭니다.',
       fever: '<b>슈퍼노바 피버</b> (8000·18000점…)<br>10초간 스파크 5개 + 점수 ×2 + 속도 상승!',
@@ -947,7 +1036,13 @@ const L = {
     overHint: 'Tap anywhere to retry instantly',
     tutNext: 'Tap to continue ▸',
     close: 'CLOSE',
-    skins: 'SKINS', skinTitle: 'ORB SKINS', skinDesc: 'Raise your best score to unlock new orbs',
+    skins: 'SKINS', skinTitle: 'ORB SKINS', skinDesc: 'Beat your best or spend Stardust ✦ to unlock new orbs',
+    skinPrice: n => '✦' + n.toLocaleString(), skinBuyTap: n => '✦' + n.toLocaleString() + ' · TAP TO BUY', skinNoFund: 'NOT ENOUGH ✦',
+    upg: 'UPGRADES', upgCan: 'READY', upgDesc: 'Sparks turn into Stardust ✦ every run. Spend it on permanent upgrades',
+    upgName: { sdur: 'Shield Time', scd: 'Shield Charge', mcd: 'Magnet Charge', combo: 'Combo Window', revive: 'Second Chance', dust: 'Stardust Bonus' },
+    upgSec: 's', upgRevOff: 'Once per run, survive a fatal hit', upgRevOn: '<b>One revive every run</b>',
+    upgNote: (m, a) => 'Each mission ✦' + m + ' · clear all daily missions for ✦' + a + ' more',
+    overDust: n => '+' + n.toLocaleString(),
     skinReq: n => 'Best ' + n.toLocaleString(), skinOn: 'EQUIPPED',
     skinNew: n => 'New skin unlocked · ' + n, skinEquip: 'EQUIP',
     skinNext: (n, pts) => 'Next skin <b>' + n + '</b> at best ' + pts.toLocaleString(),
@@ -1000,6 +1095,7 @@ const L = {
       spike: '<b>Avoid Spikes</b><br>They arm after a dashed warning. One touch = game over!',
       shield: '<b>Shield</b> (PC: Q)<br>Charges every 7s. Smash through spikes for 3 seconds.',
       magnet: '<b>Magnet</b> (PC: E)<br>Charges every 10s. Pulls in every spark on the orbit at once.',
+      dust: '<b>Stardust ✦</b><br>Earned every run from sparks and score. Spend it on permanent upgrades for Shield, Magnet and Combo, or on skins.',
       rush: '<b>Spark Rush</b> (1000 pts)<br>4 sparks on the orbit for 6 seconds. Keep the combo going!',
       bh: '<b>Black Hole</b> (3000·13000 pts…)<br>Shrinks the orbit to 70% for 10 seconds.',
       fever: '<b>Supernova Fever</b> (8000·18000 pts…)<br>10s of 5 sparks + double score + extra speed!',
@@ -1065,6 +1161,9 @@ function applyLang(){
   $('btn-skins-close').textContent = d.close;
   $('skins-desc').textContent = d.skinDesc;
   renderSkins();
+  $('btn-upg-close').textContent = d.close;
+  $('upg-desc').textContent = d.upgDesc;
+  renderUpg(); renderMetaUI();
   if ($('nick-title')) $('nick-title').textContent = d.nickTitle;
   if ($('nick-desc')) $('nick-desc').textContent = d.nickDesc;
   if ($('nick-input')) $('nick-input').placeholder = d.nickPlaceholder;
@@ -1279,6 +1378,11 @@ function sndRecord(){
   });
   noise({ at: 0.36, f: 9000, ft: 'highpass', dur: 1.2, vol: 0.05, send: 0.6 });
 }
+function sndBuy(){
+  [79, 84, 88, 91].forEach((m, i) => voice({ at: i * 0.055, f: mtof(m), dur: 0.32, type: 'triangle', vol: 0.085, send: 0.4 }));
+  noise({ at: 0.12, f: 8000, ft: 'highpass', dur: 0.4, vol: 0.035, send: 0.5 });
+}
+function sndNo(){ voice({ f: 196, f2: 150, dur: 0.14, type: 'square', vol: 0.035 }); }
 function sndShield(){
   voice({ f: mtof(76), dur: 0.9, type: 'sine', vol: 0.11, send: 0.5 });
   voice({ f: mtof(83), dur: 0.8, type: 'sine', vol: 0.06, det: 6, send: 0.5 });
@@ -1519,9 +1623,61 @@ function applyMusicVol(t){
 }
 
 // ---------- 스킬 / 블랙홀 설정 ----------
-const SHIELD_CD = 7;   // 무적 게이지 충전 시간 (초)
-const SHIELD_DUR = 3;  // 무적 지속 시간 (초)
-const MAGNET_CD = 10;  // 자석 게이지 충전 시간 (초)
+// T-58: 아래 3개와 COMBO_T는 영구 업그레이드로 바뀌므로 let (판 시작 때 applyUpgrades()가 다시 계산)
+let SHIELD_CD = 7;     // 무적 게이지 충전 시간 (초)
+let SHIELD_DUR = 3;    // 무적 지속 시간 (초)
+let MAGNET_CD = 10;    // 자석 게이지 충전 시간 (초)
+let COMBO_T = 4;       // 콤보 유지 시간 (초)
+
+// ---------- T-58 스타더스트 · 영구 업그레이드 ----------
+// 판마다 먹은 스파크(+점수 보너스)가 스타더스트로 쌓이고, 판과 판 사이에 업그레이드·스킨 구매에 쓴다.
+// 리더보드 공정성: 생존·편의 위주로 상한을 두고, 점수에 직접 닿는 콤보 유지는 3단계(+0.9초)까지만.
+const UPG = [
+  { id: 'sdur',   base: 3,  step: 0.3,  unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'scd',    base: 7,  step: -0.4, unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'mcd',    base: 10, step: -0.8, unit: 's', cost: [50, 150, 300, 500, 800] },
+  { id: 'combo',  base: 4,  step: 0.3,  unit: 's', cost: [150, 400, 800] },
+  { id: 'revive', base: 0,  step: 1,    unit: 'x', cost: [1200] },
+  { id: 'dust',   base: 0,  step: 10,   unit: '%', cost: [80, 200, 400, 700, 1100] },
+];
+const UPG_IC = {
+  sdur: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 2.6v5.1c0 4.6-2.9 8.2-7 9.8-4.1-1.6-7-5.2-7-9.8V5.6L12 3z"/><path d="M12 8v4l2.5 1.6" stroke-linecap="round"/></svg>',
+  scd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v3.8h-3.8"/><path d="M12.6 8.5l-2.1 3.7h3l-2.1 3.7"/></svg>',
+  mcd: '<svg viewBox="0 0 24 24" fill="#ffd166"><path d="M6 3h4.6v8a1.4 1.4 0 0 0 2.8 0V3H18v8a6 6 0 0 1-12 0V3z"/><path d="M6 3h4.6v3H6z" opacity=".45"/><path d="M13.4 3H18v3h-4.6z" opacity=".45"/></svg>',
+  combo: '<span style="color:#c9a2ff">×</span>',
+  revive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
+  dust: '<span class="dust-ic">✦</span>',
+};
+// 12/18 밸런스 조정(Wan님: 보상이 크고 가격이 쌈): 적립 약 1/2, 가격 약 2.5배 → 초반 첫 구매 5~7판, 전부 강화까지 수백 판
+const DUST_MISSION = 10, DUST_ALL = 20;
+const SKIN_PRICE = { ember: 400, aurora: 900, violet: 1500, solar: 2400, prism: 4000, lunar: 1800, nebula: 3000 };
+const META = (() => {
+  const m = { dust: 0, upg: {}, owned: [] };
+  try {
+    const j = JSON.parse(localStorage.getItem('revolv_meta') || 'null');
+    if (j && typeof j === 'object'){
+      m.dust = Math.max(0, Math.floor(+j.dust || 0));
+      if (j.upg && typeof j.upg === 'object') m.upg = j.upg;
+      if (Array.isArray(j.owned)) m.owned = j.owned.filter(x => typeof x === 'string');
+    }
+  } catch(e){}
+  return m;
+})();
+function saveMeta(){ try { localStorage.setItem('revolv_meta', JSON.stringify(META)); } catch(e){} }
+function upgDef(id){ return UPG.find(u => u.id === id); }
+function upgLv(id){ const u = upgDef(id); return u ? clamp(Math.floor(+META.upg[id] || 0), 0, u.cost.length) : 0; }
+function upgVal(id, lv){ const u = upgDef(id); return +(u.base + u.step * (lv === undefined ? upgLv(id) : lv)).toFixed(2); }
+function applyUpgrades(){
+  SHIELD_DUR = upgVal('sdur'); SHIELD_CD = upgVal('scd'); MAGNET_CD = upgVal('mcd'); COMBO_T = upgVal('combo');
+}
+// 이번 판 스타더스트 = 스파크 2개당 1 + 점수 1,000점당 1, 보너스 업그레이드 단계당 +10%
+function runDust(){ return Math.round((Math.floor(S.collected / 2) + Math.floor(S.score / 1000)) * (1 + upgVal('dust') / 100)); }
+let lastDust = 0;
+function addDust(n){ if (n > 0){ META.dust += n; saveMeta(); } renderMetaUI(); }
+function canBuyAny(){
+  for (const u of UPG){ const lv = upgLv(u.id); if (lv < u.cost.length && u.cost[lv] <= META.dust) return true; }
+  return SKINS.some(k => !skinUnlocked(k) && SKIN_PRICE[k.id] && SKIN_PRICE[k.id] <= META.dust);
+}
 const EVENT_STEP = 5000; // 이벤트 발동 간격 (블랙홀/피버 교차)
 const FIRST_EVENT_AT = 3000; // T-47: 첫 블랙홀을 5000→3000으로 앞당김 (이후 5000 간격)
 const RUSH_AT = 1000;    // T-47: 초반 보상 이벤트 '스파크 러시' 발동 점수
@@ -2028,6 +2184,7 @@ function startGame(){
   P.angle = -Math.PI / 2; P.dir = 1; P.speed = targetSpeed();
   items = []; particles = []; texts = []; ripples = []; trail = [];
   spikeSpawnT = 1.4; hueShift = 0; camPunch = 0; slowT = 0; dualAnim = 1;
+  applyUpgrades(); S.reviveLeft = upgLv('revive');
   S.shieldGauge = 0; S.shieldT = 0; S.magnetGauge = 0;
   S.nextEvent = FIRST_EVENT_AT; S.eventIdx = 0;
   S.rushT = 0; S.rushDone = false; S.goalFrom = 0;
@@ -2060,6 +2217,7 @@ function startGame(){
 }
 
 function die(spike){
+  if (S.mode === 'playing' && S.reviveLeft > 0){ secondChance(spike); return; }
   S.mode = 'dying'; S.dyingT = 0;
   $('btn-pause').classList.remove('show');
   const { x: px, y: py } = pPos();
@@ -2077,6 +2235,26 @@ function die(spike){
   sndDeath();
   if (!muted && musicOn) setMusicVol(0.04, 0.5); // BGM 덕킹 — 게임오버 연출 강조
   if (navigator.vibrate) { try { navigator.vibrate(80); } catch(e){} }
+}
+
+// T-58 세컨드 찬스: 판마다 1번, 치명타를 막고 1.5초 무적으로 이어감
+function secondChance(hit){
+  S.reviveLeft--;
+  const { x: px, y: py } = pPos();
+  const i = items.indexOf(hit);
+  if (i >= 0) items.splice(i, 1);
+  if (hit && comets.indexOf(hit) >= 0) hit.blocked = true;
+  S.shieldT = Math.max(S.shieldT, 1.5);
+  burst(px, py, '125,249,255', 36, 300, { streak: 0.4 });
+  burst(px, py, '255,255,255', 10, 480, { kind: 'streak', life: [0.25, 0.45], size: [1.5, 2.2] });
+  ripple(px, py, '125,249,255', 140);
+  if (typeof FX !== 'undefined' && FX) FX.shock(px, py, 360, 1.1);
+  flash('125,249,255', 0.35);
+  shake(10, 0.35);
+  slowT = REDUCED ? 0 : 0.3;
+  hushGoal(); popText(CX, CY - R - 44, 'SECOND CHANCE!', '125,249,255', 24);
+  sndShield();
+  track('second_chance', { score: S.score });
 }
 
 // 이벤트 문구(캔버스)가 상단 진행 바와 겹치지 않게 잠시 흐리게
@@ -2264,6 +2442,8 @@ function showGameOver(){
     $('unlock-dot').style.background = skinCss(overUnlock);
     $('unlock-dot').style.boxShadow = skinGlow(overUnlock);
   }
+  lastDust = runDust(); addDust(lastDust);
+  track('dust_earned', { amount: lastDust, total: META.dust });
   renderSkins(); renderDaily();
   countUp($('final-score'), S.score, isRecord);
   $('final-best').textContent = 'BEST ' + S.best;
@@ -2960,7 +3140,7 @@ function emitSkinFx(dt){
 
 // ----- 스파크 획득 처리 (일반 획득 / 자석 흡수 공용) -----
 function collectSpark(x, y, pulled){
-  S.combo++; S.comboTimer = 4;
+  S.combo++; S.comboTimer = COMBO_T;
   const fever = S.feverT > 0;
   const gain = 10 * S.combo * (fever ? FEVER_MULT : 1);
   S.score += gain;
@@ -3480,11 +3660,12 @@ function dailyEvent(key, val){
 }
 function onMissionDone(m){
   track('daily_mission_complete', { mission: m.k, target: m.n });
+  addDust(DUST_MISSION);
   if (S.mode === 'playing'){
     // 같은 순간 미션 여러 개가 완료되면 문구가 겹치지 않게 아래로 한 줄씩
     const now = performance.now(), stack = now - (onMissionDone.t || 0) < 900 ? (onMissionDone.n || 0) + 1 : 0;
     onMissionDone.t = now; onMissionDone.n = stack;
-    popText(CX, CY + R + 34 + stack * 24, L[lang].dailyClear, '125,249,255', 18);
+    popText(CX, CY + R + 34 + stack * 24, L[lang].dailyClear + '  +' + DUST_MISSION + '✦', '125,249,255', 18);
     if (!stack) sndCollect(12);
   }
   if (!D.all && D.m.every(x => x.done)){
@@ -3493,8 +3674,9 @@ function onMissionDone(m){
     D.lastAll = dayKey(0);
     D.days = (D.days || 0) + 1;
     track('daily_all_complete', { days: D.days, streak: D.streak });
+    addDust(DUST_ALL);
     if (S.mode === 'playing'){
-      popText(CX, CY + R + 60, L[lang].dailyAll, '255,209,102', 20);
+      popText(CX, CY + R + 60, L[lang].dailyAll + '  +' + DUST_ALL + '✦', '255,209,102', 20);
       ripple(CX, CY, '125,249,255', R * 1.4);
     }
   }
@@ -3530,6 +3712,7 @@ const SKINS = [
 ];
 let skinId = (() => { try { return localStorage.getItem('revolv_skin') || 'nova'; } catch(e){ return 'nova'; } })();
 function skinUnlocked(sk, best, days){
+  if (META.owned.indexOf(sk.id) >= 0) return true; // T-58 스타더스트로 구매
   if (sk.days) return (days === undefined ? dailyDays() : days) >= sk.days;
   return (best === undefined ? S.best : best) >= sk.req;
 }
@@ -3554,6 +3737,67 @@ function skinCss(sk){
   return 'radial-gradient(circle at 35% 35%,#fff 0,' + sk.hi + ' 40%,' + sk.lo + ' 100%)';
 }
 function skinGlow(sk){ return '0 0 12px rgba(' + (sk.prism ? '255,255,255' : sk.rgb) + ',.7)'; }
+let pendingSkin = null;
+function buySkin(sk){
+  const price = SKIN_PRICE[sk.id];
+  if (!price || META.dust < price || skinUnlocked(sk)) return;
+  META.dust -= price; META.owned.push(sk.id); saveMeta();
+  pendingSkin = null;
+  track('skin_buy', { skin: sk.id, price: price, dust_left: META.dust });
+  sndBuy(); setSkin(sk.id); renderMetaUI(); renderUpg();
+}
+// T-58 업그레이드 화면
+function upgEff(u, lv){
+  const d = L[lang];
+  if (u.id === 'revive') return lv ? d.upgRevOn : d.upgRevOff;
+  const f = v => u.unit === '%' ? '+' + Math.round(v) + '%' : v.toFixed(1) + d.upgSec;
+  if (lv >= u.cost.length) return '<b>' + f(upgVal(u.id, lv)) + '</b> · MAX';
+  return f(upgVal(u.id, lv)) + ' → <b>' + f(upgVal(u.id, lv + 1)) + '</b>';
+}
+function renderUpg(){
+  const d = L[lang], list = $('upg-list');
+  if (!list) return;
+  $('dust-bal').innerHTML = '<span class="dust-ic">✦</span> ' + META.dust.toLocaleString();
+  list.innerHTML = '';
+  for (const u of UPG){
+    const lv = upgLv(u.id), max = lv >= u.cost.length, cost = max ? 0 : u.cost[lv];
+    const row = document.createElement('div');
+    row.className = 'upg-row'; row.dataset.id = u.id;
+    let pips = '';
+    for (let i = 0; i < u.cost.length; i++) pips += '<i' + (i < lv ? ' class="on"' : '') + '></i>';
+    row.innerHTML = '<span class="upg-ic">' + UPG_IC[u.id] + '</span><div class="upg-mid"><div class="upg-name">' + d.upgName[u.id] +
+      '</div><div class="upg-eff">' + upgEff(u, lv) + '</div><div class="upg-pips">' + pips + '</div></div>';
+    const b = document.createElement('button');
+    b.className = 'upg-buy' + (max ? ' max' : META.dust < cost ? ' no' : '');
+    b.textContent = max ? 'MAX' : '✦ ' + cost.toLocaleString();
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); buyUpg(u.id); });
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+  $('upg-note').textContent = d.upgNote(DUST_MISSION, DUST_ALL);
+}
+function buyUpg(id){
+  const u = upgDef(id), lv = upgLv(id);
+  if (lv >= u.cost.length) return;
+  const row = () => $('upg-list').querySelector('[data-id="' + id + '"]');
+  if (META.dust < u.cost[lv]){
+    sndNo(); const r = row(); r.classList.remove('nofund'); void r.offsetWidth; r.classList.add('nofund');
+    return;
+  }
+  META.dust -= u.cost[lv]; META.upg[id] = lv + 1; saveMeta();
+  if (S.mode !== 'playing') applyUpgrades();
+  track('upgrade_buy', { upgrade: id, level: lv + 1, dust_left: META.dust });
+  sndBuy(); renderUpg(); renderMetaUI(); renderSkins();
+  const r = row(); if (r) r.classList.add('flash');
+}
+// 홈·게임오버의 업그레이드 버튼 (살 수 있는 게 있으면 배지 + 반짝임)
+function renderMetaUI(){
+  const d = L[lang], can = canBuyAny();
+  if ($('lbl-upg')) $('lbl-upg').textContent = d.upg + ' · ' + META.dust.toLocaleString();
+  if ($('lbl-upg-over')) $('lbl-upg-over').textContent = d.overDust(lastDust) + ' · ' + d.upg;
+  for (const id of ['btn-upg-open', 'btn-upg-over']) if ($(id)) $(id).classList.toggle('can', can);
+  for (const id of ['upg-badge', 'upg-badge2']) if ($(id)) $(id).textContent = d.upgCan;
+}
 function setSkin(id){
   skinId = id;
   try { localStorage.setItem('revolv_skin', id); } catch(e){}
@@ -3567,11 +3811,24 @@ function renderSkins(){
   grid.innerHTML = '';
   for (const sk of SKINS){
     const open = skinUnlocked(sk);
+    const price = SKIN_PRICE[sk.id] || 0, afford = !open && price && META.dust >= price, confirm = !open && pendingSkin === sk.id;
     const b = document.createElement('button');
-    b.className = 'skin-cell' + (open ? '' : ' locked') + (sk === cur ? ' on' : '');
+    b.className = 'skin-cell' + (open ? '' : ' locked') + (sk === cur ? ' on' : '') + (afford ? ' buy' : '') + (confirm ? ' confirm' : '');
+    const req = sk.days ? d.skinReqDays(sk.days) : d.skinReq(sk.req);
+    const sub = sk === cur ? d.skinOn : open ? '' : confirm ? d.skinBuyTap(price) : req + (price ? ' · ' + d.skinPrice(price) : '');
     b.innerHTML = '<span class="skin-orb" style="background:' + (open ? skinCss(sk) : 'radial-gradient(circle at 35% 35%,#4a4866,#1c1a33)') + ';box-shadow:' + (open ? skinGlow(sk) : 'none') + '"></span>' +
-      '<span>' + d.skinName[sk.id] + '</span><span class="sub">' + (sk === cur ? d.skinOn : open ? '' : (sk.days ? d.skinReqDays(sk.days) : d.skinReq(sk.req))) + '</span>';
-    if (open) b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sndClick(); setSkin(sk.id); });
+      '<span>' + d.skinName[sk.id] + '</span><span class="sub">' + sub + '</span>';
+    if (open) b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sndClick(); pendingSkin = null; setSkin(sk.id); });
+    else if (price) b.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (pendingSkin === sk.id) { buySkin(sk); return; }
+      if (META.dust < price){
+        sndNo(); b.querySelector('.sub').textContent = d.skinNoFund;
+        b.classList.remove('nofund'); void b.offsetWidth; b.classList.add('nofund');
+        return;
+      }
+      sndClick(); pendingSkin = sk.id; renderSkins(); // 첫 탭은 확인, 두 번째 탭에 구매
+    });
     grid.appendChild(b);
   }
   for (const id of ['skin-dot']){ const el = $(id); el.style.background = skinCss(cur); el.style.boxShadow = skinGlow(cur); }
@@ -4012,7 +4269,7 @@ function loop(now){
 // ---------- 입력 ----------
 function primaryAction(){
   if (counting) return; // 카운트다운 중 입력 무시
-  if ($('skins').classList.contains('show') || $('daily').classList.contains('show')) return; // 스킨·미션 화면에서 키 입력으로 시작 방지
+  if ($('skins').classList.contains('show') || $('daily').classList.contains('show') || $('upg').classList.contains('show')) return; // 스킨·미션 화면에서 키 입력으로 시작 방지
   if (userPaused){ resumeGame(); return; } // 일시정지 중 탭 = 재개
   if (S.paused){
     if (tutMode !== 'card') tutNext(); // 이벤트 안내는 SKIP 버튼으로만 닫힘
@@ -4152,11 +4409,31 @@ $('daily').addEventListener('click', e => {
   e.stopPropagation();
   if (e.target === $('daily')) $('daily').classList.remove('show');
 });
+// T-58 업그레이드 화면 열기/닫기 (홈·게임오버)
+for (const id of ['btn-upg-open', 'btn-upg-over']){
+  $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+  $(id).addEventListener('click', e => {
+    e.stopPropagation();
+    audioCtx(); sndClick(); renderUpg();
+    $('upg').classList.add('show');
+    track('upgrade_open', { from: id === 'btn-upg-over' ? 'over' : 'menu', dust: META.dust });
+  });
+}
+$('btn-upg-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
+$('btn-upg-close').addEventListener('click', e => {
+  e.stopPropagation();
+  sndClick(); $('upg').classList.remove('show');
+});
+$('upg').addEventListener('pointerdown', e => e.stopPropagation());
+$('upg').addEventListener('click', e => {
+  e.stopPropagation();
+  if (e.target === $('upg')) $('upg').classList.remove('show');
+});
 // T-48 스킨 페이지 열기/닫기 + 게임오버 화면의 새 스킨 장착
 $('btn-skins-open').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
 $('btn-skins-open').addEventListener('click', e => {
   e.stopPropagation();
-  audioCtx(); sndClick(); renderSkins();
+  audioCtx(); sndClick(); pendingSkin = null; renderSkins();
   $('skins').classList.add('show');
   SkinPV.start();
 });
@@ -4164,7 +4441,7 @@ $('btn-skins-open').addEventListener('click', e => {
 $('btn-skins-close').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
 $('btn-skins-close').addEventListener('click', e => {
   e.stopPropagation();
-  sndClick(); $('skins').classList.remove('show');
+  sndClick(); $('skins').classList.remove('show'); pendingSkin = null;
 });
 $('skins').addEventListener('pointerdown', e => e.stopPropagation());
 $('skins').addEventListener('click', e => {
@@ -4251,6 +4528,7 @@ resize();
 $('best-val').textContent = S.best;
 $('btn-music').classList.toggle('off', !musicOn);
 $('btn-sound').textContent = muted ? '🔇' : '🔊'; // 저장된 음소거 상태 복원
+applyUpgrades(); // T-58 저장된 업그레이드 반영
 applyLang(); // 초기 언어 적용 (기기 언어 또는 저장된 선택)
 // 개발자 기기 제외 중이면 좌하단에 작은 표시
 if (devExcluded){
