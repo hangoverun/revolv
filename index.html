@@ -668,6 +668,40 @@ body{
 @media (max-height:640px){ #over .next-goal .lbl{display:none} }
 
 @media (max-height:600px) and (max-width:360px){ #over .panel{zoom:.9} }
+/* T-62: 시작화면에서 버튼이 코어(궤도)를 가리지 않게 — 세로는 타이틀 위·버튼 아래, 가로는 메뉴 왼쪽·궤도 오른쪽.
+   궤도는 시작화면에서만 남는 공간 한가운데로 옮겨지고(measureMenuStage), START를 누르면 제자리로 부드럽게 돌아감 */
+@media (max-aspect-ratio:13/10){
+  #menu{padding:calc(env(safe-area-inset-top) + 72px) 20px calc(env(safe-area-inset-bottom) + 16px)}
+  #menu .panel{flex:1 1 auto;min-height:0}
+  #menu .tagline{margin-bottom:auto}
+  #menu .next-goal{margin-top:12px}
+  #menu .btn{margin-top:16px}
+  #menu .dock{margin-top:16px}
+  #menu .hint{margin-top:12px}
+  #menu .privacy-note{margin-top:8px}
+}
+@media (max-aspect-ratio:13/10) and (max-height:620px){
+  #menu{padding-top:calc(env(safe-area-inset-top) + 62px)}
+  #menu .logo{font-size:44px}
+  #menu .tagline{margin-top:10px}
+  #menu .next-goal .lbl,#menu .hint{display:none}
+  #menu .btn{margin-top:10px;padding-top:14px;padding-bottom:14px}
+  #menu .dock{margin-top:12px}
+  #menu .dock-btn{min-height:52px}
+}
+@media (max-aspect-ratio:13/10) and (min-width:700px) and (min-height:800px){
+  #menu{padding-top:calc(env(safe-area-inset-top) + 104px);padding-bottom:28px}
+}
+@media (min-aspect-ratio:13/10){
+  #menu{padding-right:50vw}
+  #menu .logo{font-size:clamp(40px,6.2vw,88px)}
+}
+@media (min-aspect-ratio:13/10) and (max-height:500px){
+  #menu{padding-top:12px;padding-bottom:12px}
+  #menu .next-goal .lbl,#menu .hint{display:none}
+  #menu .btn{margin-top:14px}
+  #menu .dock{margin-top:12px}
+}
 @media (max-height:500px){ #over .panel{zoom:.75} }
 </style>
 </head>
@@ -882,6 +916,8 @@ body{
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, CX = 0, CY = 0, R = 0, Rbase = 0; // R = 실효 궤도 반지름 (블랙홀 시 축소)
+// T-62: 게임 중 궤도 위치(GX, GY, GR)와 시작화면 궤도 위치(menuStage)를 stageK로 섞음 (1 = 시작화면)
+let GX = 0, GY = 0, GR = 0, stageK = 1, menuStage = null, stageMeasureT = 0;
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -896,13 +932,57 @@ function resize(){
   canvas.style.width  = W + 'px';        // 화면 표시 크기는 뷰포트와 동일하게
   canvas.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  CX = W / 2;
+  GX = W / 2;
   // 세로: 하단 버튼 간격 확보 위해 위로 / 가로: 버튼이 우측이므로 정중앙
-  CY = (W > H * 1.3) ? H / 2 : H / 2 - H * 0.02;
-  Rbase = Math.min(W, H) * 0.32;
-  R = Rbase * S.orbitK;
+  GY = (W > H * 1.3) ? H / 2 : H / 2 - H * 0.02;
+  GR = Math.min(W, H) * 0.32;
+  menuStage = null; stageMeasureT = 0; // 배치가 바뀌었으니 다시 측정
+  applyStage(0);
   makeStars(); // 해상도 변경 시 별 재배치
   if (typeof FX !== 'undefined' && FX) FX.resize(); // WebGL 후처리 캔버스도 같은 크기로
+}
+// T-62: 시작화면에서 타이틀과 버튼 사이(가로 화면은 메뉴 오른쪽) 빈 공간을 재서 궤도를 그 한가운데에 둠
+function measureMenuStage(){
+  const m = $('menu');
+  if (!m.classList.contains('show')) return null;
+  const pad = 24; // 오브·글로우 여유
+  // 등장 애니메이션(translateY)은 빼고 최종 위치로 계산
+  const box = el => {
+    const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform;
+    const z = parseFloat(getComputedStyle(el.parentElement).zoom) || 1;
+    const d = (t && t !== 'none') ? new DOMMatrix(t).m42 * z : 0;
+    return { top: r.top - d, bottom: r.bottom - d };
+  };
+  let st;
+  if (W > H * 1.3){
+    const pr = m.querySelector('.panel').getBoundingClientRect();
+    const x0 = pr.right + 8, x1 = W - 12, y0 = 64, y1 = H - 12;
+    st = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, r: Math.min(x1 - x0, y1 - y0) / 2 - pad };
+  } else {
+    const top = box(m.querySelector('.tagline')).bottom;
+    const first = [$('menu-goal'), $('btn-start')].find(e => e.offsetParent !== null);
+    const bot = box(first).top;
+    st = { cx: W / 2, cy: (top + bot) / 2, r: Math.min(bot - top, W - 16) / 2 - pad };
+  }
+  st.r = Math.min(GR, st.r);
+  return st.r > GR * 0.4 ? st : null; // 너무 좁으면(예: 아주 낮은 가로 화면) 기존 배치 유지
+}
+function applyStage(dt){
+  const want = S.mode === 'menu' ? 1 : 0;
+  if (want && (stageMeasureT -= dt) <= 0){
+    stageMeasureT = 0.25; // 글꼴 로딩·언어 전환·목표 문구 변화를 따라가도록 주기적으로 다시 잼
+    const st = measureMenuStage();
+    if (!st) menuStage = null;
+    else if (!menuStage) menuStage = st;
+    else for (const k of ['cx', 'cy', 'r']) menuStage[k] = st[k];
+  }
+  stageK = REDUCED ? want : stageK + (want - stageK) * Math.min(1, dt * 4.5);
+  if (Math.abs(stageK - want) < 0.002) stageK = want;
+  const ms = menuStage || { cx: GX, cy: GY, r: GR };
+  const e = stageK * stageK * (3 - 2 * stageK);
+  CX = GX + (ms.cx - GX) * e; CY = GY + (ms.cy - GY) * e;
+  Rbase = GR + (ms.r - GR) * e;
+  R = Rbase * S.orbitK;
 }
 window.addEventListener('resize', resize);
 // iOS 사파리: 주소창/툴바 표시 변화와 화면 회전을 실시간 반영
@@ -4289,6 +4369,7 @@ function loop(now){
   let dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   if (slowT > 0){ slowT -= dt; dt *= 0.22; } // 사망 직후 슬로모션
+  applyStage(dt);
   update(dt);
   render();
   FX.frame(dt);
