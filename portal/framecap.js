@@ -37,20 +37,64 @@ function virtualClock(){
   };
 }
 
-// 자동 조종: 진행 방향 스파이크는 반전으로 피하고, 뒤쪽 스파크가 더 가까우면 반전해 수집
+// 자동 조종 (12/18 T-61: '간발의 회피' 연출)
+// - 스파이크는 충돌 직전 마지막 프레임에 반전(듀얼 오빗이면 반대 궤도가 비어 있을 때 궤도 전환)으로 피한다
+// - 슬로모션 없이 실제 게임 속도 그대로 (CrazyGames: 영상 속도 조작 금지, Wan님 요청으로 제거)
+// - 그 외에는 스파크를 쫓아 반전·궤도 전환을 자주 해서 플레이가 살아 보이게
 function autopilotInit(){
   let cd = 0;
+  window.__dodges = 0;
   window.__auto = dt => {
-    if (S.mode !== 'playing') return;
+    if (S.mode !== 'playing' || dt <= 0) return;
     cd -= dt;
-    const ahead = it => { let d = ((it.angle - P.angle) * P.dir) % (Math.PI * 2); return d < 0 ? d + Math.PI * 2 : d; };
-    const same = it => (it.ring || 0) === (P.ring || 0);
-    for (const it of items){ if (it.kind === 'spike' && same(it) && ahead(it) < 0.5){ if (cd <= 0.15){ reverse(); cd = 0.35; } return; } }
+    const TAUv = Math.PI * 2;
+    const ahead = it => { let d = ((it.angle - P.angle) * P.dir) % TAUv; return d < 0 ? d + TAUv : d; };
+    const ringOf = it => it.ring || 0;
+    const pr = R * (P.ring ? RING_OUT : 1);
+    const v = Math.max(1, P.speed * pr);                 // px/s
+    const hitPx = P.r + 10;                               // 게임의 스파이크 충돌 거리
+    const danger = (ring, maxGap) => {                    // 해당 궤도에서 진행 방향으로 가장 가까운 '위험한' 스파이크
+      let best = null, bestGap = maxGap;
+      for (const it of items){
+        if (it.kind !== 'spike' || ringOf(it) !== ring || it.life - it.t < 0.5) continue;
+        const gap = ahead(it) * R * (ring ? RING_OUT : 1) - hitPx;
+        if (it.t + Math.max(0, gap) / v < it.warn) continue;      // 도착 전 무장 안 됨 → 무해
+        if (gap < bestGap){ best = it; bestGap = gap; }
+      }
+      return best ? bestGap : null;
+    };
+    const near = danger(P.ring || 0, 1e9);
+    // 마지막 순간 회피: 다음 프레임 이동량 안쪽으로 들어오면
+    if (near !== null && near < v * dt * 1.3 + 1.5){
+      const other = P.ring ? 0 : 1;
+      const otherClear = S.dual && S.orbitCd <= 0 && !items.some(it => it.kind === 'spike' && ringOf(it) === other &&
+        Math.abs(((it.angle - P.angle + Math.PI * 3) % TAUv) - Math.PI) < 0.45);
+      if (otherClear) switchOrbit(); else reverse();
+      window.__dodges++; cd = 0.3;
+      return;
+    }
     if (cd > 0) return;
-    let fwd = 9, back = 9;
-    for (const it of items){ if (it.kind !== 'spark' || !same(it)) continue; const d = ahead(it); fwd = Math.min(fwd, d); back = Math.min(back, Math.PI * 2 - d); }
-    if (back < fwd * 0.6){ reverse(); cd = 0.5; }
+    // 듀얼: 바로 앞 반대 궤도에 스파크가 있으면 궤도를 갈아타 수집
+    if (S.dual && S.orbitCd <= 0){
+      const other = P.ring ? 0 : 1;
+      const grab = items.some(it => it.kind === 'spark' && ringOf(it) === other && ahead(it) < 0.4);
+      if (grab && danger(other, 60) === null){ switchOrbit(); cd = 0.5; return; }
+    }
+    // 뒤쪽 스파크가 확실히 더 가깝고, 그 사이에 스파이크가 없으면 반전
+    let fwd = 9, back = 9, spikeBack = 9;
+    for (const it of items){
+      if (ringOf(it) !== (P.ring || 0)) continue;
+      const d = ahead(it);
+      if (it.kind === 'spark'){ fwd = Math.min(fwd, d); back = Math.min(back, TAUv - d); }
+      else if (it.kind === 'spike') spikeBack = Math.min(spikeBack, TAUv - d);
+    }
+    if (back < fwd * 0.6 && back < spikeBack){ reverse(); cd = 0.45; }
   };
+}
+
+// 연출용 스파이크: 진행 방향 기준 off(rad) 위치에 경고 원이 잠깐 보인 뒤 무장되도록 배치
+function spikeAt(off, ring = P.ring || 0, telegraph = 0.35){
+  items.push({ kind: 'spike', angle: P.angle + P.dir * off, ring, t: 0.9 - telegraph, warn: 0.9, life: 0.9 + 4.6 });
 }
 
 module.exports = async function record({ file, out, view, dsf = 1.5, fps = 25, clips, query = '?fx=high', lang = 'en' }){
@@ -72,11 +116,14 @@ module.exports = async function record({ file, out, view, dsf = 1.5, fps = 25, c
     await page.goto('file://' + file + query);
     await page.waitForTimeout(1500); // 폰트 로딩 (실시간)
     await page.evaluate(autopilotInit);
+    await page.evaluate(`window.spikeAt = ${spikeAt.toString()}`);
     await page.evaluate(menu => {
       Object.assign(seen, { bh: true, comet: true, dual: true });
       window.die = () => {};
+      window.dailyEvent = () => {}; // 데일리 미션 완료 팝업이 연출을 가리지 않게
       if (!menu){ startGame(); $('tap-hint').style.display = 'none'; }
     }, !!clip.menu);
+    // 프레임마다 정확히 1/fps초씩 게임 시간을 진행 (실제 속도)
     const step = n => page.evaluate(([n, dtMs]) => { for (let i = 0; i < n; i++){ __auto(dtMs / 1000); __vstep(dtMs); } }, [n, dtMs]);
     await step(Math.round(0.5 * fps));      // 시작 연출 안정화
     await page.evaluate(clip.setup);
@@ -84,6 +131,7 @@ module.exports = async function record({ file, out, view, dsf = 1.5, fps = 25, c
     await step(Math.round(0.4 * fps));
     const dir = `${out}/frames-${clip.name}`;
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
+    await page.evaluate(() => { window.__dodges = 0; });
     const at = (clip.at || []).slice();
     const n = Math.round(clip.dur * fps);
     for (let f = 0; f < n; f++){
@@ -92,13 +140,14 @@ module.exports = async function record({ file, out, view, dsf = 1.5, fps = 25, c
       await step(1);
       await page.screenshot({ path: `${dir}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 });
     }
+    const dodges = await page.evaluate(() => __dodges);
     await ctx.close();
     const path = `${out}/clip-${clip.name}.mp4`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${dir}/%05d.jpg`,
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', path]);
     fs.rmSync(dir, { recursive: true, force: true });
     meta.push({ name: clip.name, path, start: 0, dur: clip.dur });
-    console.log(clip.name, 'ok', n, 'frames');
+    console.log(clip.name, 'ok', n, 'frames, dodges', dodges);
   }
   fs.writeFileSync(`${out}/clips.json`, JSON.stringify(meta, null, 1));
   await b.close();

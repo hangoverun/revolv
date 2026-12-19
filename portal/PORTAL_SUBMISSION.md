@@ -30,7 +30,7 @@
 
 ```
 portal/
-├─ revolv-portal.zip              ← 업로드할 게임 빌드 (압축 53KB / 풀면 170KB)
+├─ revolv-portal.zip              ← 업로드할 게임 빌드 (압축 75KB / 풀면 240KB, 12/18 T-59 기준)
 │   ├─ index.html                 (포털 규정 대응본)
 │   └─ privacy.html               (개인정보처리방침 — 포털 규정상 허용되는 링크)
 ├─ covers/
@@ -217,7 +217,7 @@ is tracked automatically — no account, no sign-up.
 FEATURES
 - No install, no account — plays instantly in your browser
 - Works on desktop and mobile, portrait or landscape
-- A procedurally generated ambient soundtrack — every session sounds a little different
+- An adaptive soundtrack that builds with your combo, fever and black hole moments
 - Progress saved in your browser
 - English and Korean
 ```
