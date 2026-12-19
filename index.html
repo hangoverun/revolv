@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -1216,14 +1216,11 @@ const L = {
     nickSkip: 'Maybe later',
   }
 };
+// 기본 언어는 항상 영어 (포털 요구사항). 한국어는 메뉴의 KO 버튼으로 직접 고른 경우에만 — 기기 언어로 자동 전환하지 않음
 let lang = 'en';
 try {
-  const savedLang = localStorage.getItem('revolv_lang');
-  if (savedLang === 'ko' || savedLang === 'en') lang = savedLang;
-  else if ((navigator.language || '').toLowerCase().indexOf('ko') === 0) lang = 'ko';
-} catch(e){
-  if ((navigator.language || '').toLowerCase().indexOf('ko') === 0) lang = 'ko';
-}
+  if (localStorage.getItem('revolv_lang') === 'ko') lang = 'ko';
+} catch(e){}
 function T(k){ return L[lang][k]; }
 function applyLang(){
   const d = L[lang];
