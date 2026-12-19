@@ -116,7 +116,7 @@ T-46 결과 화면 흐름, T-47 초반 페이싱, T-48 스킨, T-51 데일리 �
 > check your game against those three points" — 세 가지 = 분명한 목표, 매끄럽고 다듬어진 플레이, 바로 이해되는 온보딩.
 > 작은 수정만으로 다시 내면 결과가 같을 가능성이 높다고 명시돼 있다.
 
-1. 개발자 포털에서 `Add a new game` → HTML5 → 새 빌드 업로드: `revolv-portal.zip`
+1. 개발자 포털에서 `Add a new game` → HTML5 → 새 빌드 업로드: `dist/index.html` + `dist/privacy.html` 두 파일을 압축 없이 함께 선택 (CrazyGames는 zip을 받지 않음: "Archive files are not supported.", 12/19 확인)
 2. 커버 3종 업로드: `covers/` (굵은 타이틀 + 오브·스파크·스파이크로 장르가 보이게 새로 제작, 12/17 리본 꼬리·빛 번짐 반영)
 3. 프리뷰 영상 2종 업로드: `preview/` (커버로 시작 → 스파크 러시·블랙홀·피버·듀얼 오빗/혜성, 스킨 4종 노출, 12/17 WebGL 효과 최고 품질로 재촬영)
 4. 설명·조작법은 아래 6번 최신 문구, Category/Tags는 T-40 때와 같게(Arcade / Avoid · Skill · 1 Player · Obstacle · Survival)
@@ -134,7 +134,7 @@ T-46 결과 화면 흐름, T-47 초반 페이싱, T-48 스킨, T-51 데일리 �
 1. https://developer.crazygames.com/ 에서 개발자 계정 생성
    - 계정은 **기존 자산 소유 계정**(GA4·AdMob·Supabase와 동일)으로 통일 권장
 2. `Add a new game` → HTML5 선택
-3. **게임 빌드**: `revolv-portal.zip` 업로드 (index.html 이 루트에 있음 — 그대로 올리면 됨)
+3. **게임 빌드**: `dist/index.html`, `dist/privacy.html` 두 파일을 압축 없이 업로드 (zip은 거부됨)
 4. **커버 3종** 업로드: `covers/` 안의 1920x1080 / 800x1200 / 800x800
 5. **메타데이터**: 아래 6번 문구를 그대로 붙여넣기
 6. QA 도구(Developer Portal 내 Quality Assurance Tool)로 자체 점검 후 제출
