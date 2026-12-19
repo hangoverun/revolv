@@ -66,12 +66,12 @@ On mobile, use the on-screen buttons.
 
 
 [Category]
-Arcade   (Arcade가 없으면 Casual)
+Arcade   (CrazyGames 카테고리 목록에 있음 — 12/19 확인)
 
 
-[Tags] — 목록에서 고르는 방식이면 아래 중 있는 것만 선택
-Arcade, One Button, Hyper Casual, High Score, Minimalist, Endless, Reflex,
-Score Attack, Singleplayer, Space, Avoid, Skill
+[Tags] — CrazyGames에 실제로 있는 태그만 (12/19 확인), 중요한 순서
+One Button, Avoid, Skill, Obstacle, Casual, 1 Player, Space, 2D
+(Hyper Casual, High Score, Endless, Reflex 등은 CrazyGames에 없는 태그)
 
 
 [Developer notes / Notes for the reviewer] — 심사자에게 남기는 칸이 있을 때만
