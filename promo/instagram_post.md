@@ -59,6 +59,28 @@ REVOLV 그래픽·사운드 업데이트 ✨ 네온 글로우 · 스킨별 꼬�
 설치 없이 바로 플레이 👉 프로필 링크
 ```
 
+## 고정 댓글 (12/24 작성 — 릴스 이후 업데이트 소개)
+
+```
+📌 릴스 올린 뒤에 더 추가됐어요
+⭐ 스타더스트 — 모은 스파크로 실드·자석·콤보·부활 영구 업그레이드
+🏠 게임오버 화면에서 바로 스킨·업그레이드 변경
+📱 폰 시작화면 정리 — 버튼이 코어를 안 가려요
+🌐 이제 영어로 시작해요. 한국어는 메뉴의 KO 한 번이면 계속 유지!
+
+🏆 지금 세계 1위 160,710점. 기록 캡처해서 댓글로 자랑해 주세요 👀
+👉 프로필 링크에서 무료 플레이
+```
+
+```
+📌 New since this reel
+⭐ Stardust — turn your sparks into permanent upgrades: Shield, Magnet, combo window, Second Chance
+🏠 Swap skins and upgrades right from the game-over screen
+📱 Cleaner start screen on phones
+🏆 Current world #1: 160,710. Post your best in the comments 👀
+👉 Play free — link in bio
+```
+
 ---
 ---
 
