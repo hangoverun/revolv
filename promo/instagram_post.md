@@ -67,7 +67,7 @@ REVOLV 그래픽·사운드 업데이트 ✨ 네온 글로우 · 스킨별 꼬�
 ✨ 스파크는 먹고, 가시는 피하고, 콤보를 쌓아 점수를 올려요
 🕳️ 점수가 오를수록 판이 바뀌어요 — 1,000점 스파크 러시 · 3,000점 블랙홀 · 8,000점 슈퍼노바 피버 · 12,000점 이중 궤도
 🛡️ 실드로 가시를 부수고, 자석으로 스파크를 한 번에 끌어와요
-🏆 한 판 1~2분, 기록은 세계 랭킹에 바로 올라가요 (지금 1위 160,710점)
+🏆 한 판 1~2분, 닉네임만 정하면 기록이 세계 랭킹에 올라가요 (지금 1위 160,710점)
 
 📱 폰·PC 모두 설치·가입 없이 바로 플레이 (한국어는 메뉴의 KO)
 👉 프로필 링크에서 무료로 해 보세요
@@ -79,7 +79,7 @@ REVOLV 그래픽·사운드 업데이트 ✨ 네온 글로우 · 스킨별 꼬�
 ✨ Grab sparks, dodge spikes, build combos
 🕳️ The game changes as you score — Spark Rush at 1,000 · Black Hole at 3,000 · Supernova Fever at 8,000 · Dual Orbit at 12,000
 🛡️ Smash spikes with Shield, pull every spark in with Magnet
-🏆 Runs take 1–2 minutes and every score hits the world leaderboard (current #1: 160,710)
+🏆 Runs take 1–2 minutes. Pick a nickname and your best goes on the world leaderboard (current #1: 160,710)
 
 📱 Phone or PC, no install, no sign-up
 👉 Play free — link in bio
