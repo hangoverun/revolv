@@ -59,25 +59,29 @@ REVOLV 그래픽·사운드 업데이트 ✨ 네온 글로우 · 스킨별 꼬�
 설치 없이 바로 플레이 👉 프로필 링크
 ```
 
-## 고정 댓글 (12/24 작성 — 릴스 이후 업데이트 소개)
+## 고정 댓글 (12/24 작성 — 처음 보는 사람용 게임 소개)
 
 ```
-📌 릴스 올린 뒤에 더 추가됐어요
-⭐ 스타더스트 — 모은 스파크로 실드·자석·콤보·부활 영구 업그레이드
-🏠 게임오버 화면에서 바로 스킨·업그레이드 변경
-📱 폰 시작화면 정리 — 버튼이 코어를 안 가려요
-🌐 이제 영어로 시작해요. 한국어는 메뉴의 KO 한 번이면 계속 유지!
+📌 REVOLV는 이런 게임이에요
+👆 화면을 탭하면 궤도 방향이 뒤집혀요. 조작은 이게 전부!
+✨ 스파크는 먹고, 가시는 피하고, 콤보를 쌓아 점수를 올려요
+🕳️ 점수가 오를수록 판이 바뀌어요 — 1,000점 스파크 러시 · 3,000점 블랙홀 · 8,000점 슈퍼노바 피버 · 12,000점 이중 궤도
+🛡️ 실드로 가시를 부수고, 자석으로 스파크를 한 번에 끌어와요
+🏆 한 판 1~2분, 기록은 세계 랭킹에 바로 올라가요 (지금 1위 160,710점)
 
-🏆 지금 세계 1위 160,710점. 기록 캡처해서 댓글로 자랑해 주세요 👀
-👉 프로필 링크에서 무료 플레이
+📱 폰·PC 모두 설치·가입 없이 바로 플레이 (한국어는 메뉴의 KO)
+👉 프로필 링크에서 무료로 해 보세요
 ```
 
 ```
-📌 New since this reel
-⭐ Stardust — turn your sparks into permanent upgrades: Shield, Magnet, combo window, Second Chance
-🏠 Swap skins and upgrades right from the game-over screen
-📱 Cleaner start screen on phones
-🏆 Current world #1: 160,710. Post your best in the comments 👀
+📌 What is REVOLV?
+👆 Tap to flip your orbit. That's the only control.
+✨ Grab sparks, dodge spikes, build combos
+🕳️ The game changes as you score — Spark Rush at 1,000 · Black Hole at 3,000 · Supernova Fever at 8,000 · Dual Orbit at 12,000
+🛡️ Smash spikes with Shield, pull every spark in with Magnet
+🏆 Runs take 1–2 minutes and every score hits the world leaderboard (current #1: 160,710)
+
+📱 Phone or PC, no install, no sign-up
 👉 Play free — link in bio
 ```
 
